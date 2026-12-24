@@ -103,7 +103,7 @@ export const BookingPolicyPage: React.FC<BookingPolicyPageProps> = ({ onNavigate
 
       <section id="section-9" style={{ scrollMarginTop: '80px' }}>
         <p>
-          <strong>9. Cancellation.</strong> Because the files are made available immediately after payment, a paid order
+          <strong>9. Cancellation.</strong> Because the digital files are made available after payment confirmation, a paid order
           cannot be cancelled. If something has gone wrong, see our{' '}
           <button
             type="button"

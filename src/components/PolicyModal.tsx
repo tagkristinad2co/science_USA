@@ -78,13 +78,13 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({ type, onClose }) => {
         <>
           <p>
             We take pride in the quality and clarity of our illustrated science sheets.
-            Because this is an instantly downloadable digital product with genuine
+            Because this is a digital PDF product with genuine
             previews available on the site, please review the preview pages
             to confirm it fits your learner's level before purchasing.
           </p>
           <p>
             If you experience technical issues downloading your files or find a corrupt document,
-            please reach out to support and we will ensure you receive your complete pack immediately.
+            please reach out to support and we will ensure you receive your complete digital PDF pack promptly.
           </p>
         </>
       ),

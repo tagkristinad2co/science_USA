@@ -188,14 +188,14 @@ export const App: React.FC = () => {
     if (metaDesc) {
       metaDesc.setAttribute(
         'content',
-        'Discover 100 colorful illustrated science study sheets covering biology, chemistry, physics and Earth science. Printable PDF, instant download.'
+        'Discover 100 colorful illustrated science study sheets covering biology, chemistry, physics and Earth science. Printable PDF, digital PDF pack.'
       );
     }
     const ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) {
       ogDesc.setAttribute(
         'content',
-        'Discover 100 colorful illustrated science study sheets covering biology, chemistry, physics and Earth science. Printable PDF, instant download.'
+        'Discover 100 colorful illustrated science study sheets covering biology, chemistry, physics and Earth science. Printable PDF, digital PDF pack.'
       );
     }
   }, [currentRoute]);
@@ -224,9 +224,14 @@ export const App: React.FC = () => {
     handleScrollTo('pricing');
   };
 
-  const handleCheckout = (includeUpgrade: boolean = false) => {
-    const pack = includeUpgrade ? '200' : '100';
-    const price = includeUpgrade ? price200 : price100;
+  const handleCheckout = (packOrUpgrade: '100' | '200' | boolean = '100') => {
+    let pack: '100' | '200' = '100';
+    if (typeof packOrUpgrade === 'boolean') {
+      pack = packOrUpgrade ? '200' : '100';
+    } else {
+      pack = packOrUpgrade;
+    }
+    const price = pack === '200' ? price200 : price100;
     setSelectedPack(pack);
     setCheckoutDisplayPrice(price);
     setCheckoutModalOpen(true);

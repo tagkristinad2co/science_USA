@@ -20,7 +20,7 @@ export const WhoItIsFor: React.FC = () => {
           ))}
         </div>
         <p className="fine" style={{ maxWidth: '480px', margin: '20px auto 0' }}>
-          Broadly suits upper primary and lower secondary learners. Browse the preview
+          Broadly suits upper elementary and middle school learners. Browse the preview
           pages above to see if it suits your child.
         </p>
       </div>

@@ -10,10 +10,10 @@ export const StickyBar: React.FC<StickyBarProps> = ({ onScrollToPricing, price10
     <div className="sticky">
       <div>
         <strong style={{ color: '#101d3d', fontSize: '14px', display: 'block' }}>
-          100 science sheets
+          100 Sheets – {price100}
         </strong>
         <div className="fine" style={{ color: 'var(--purple)', fontWeight: 800 }}>
-          {price100}
+          Instant PDF Download
         </div>
       </div>
       <button
@@ -21,7 +21,7 @@ export const StickyBar: React.FC<StickyBarProps> = ({ onScrollToPricing, price10
         className="btn-lime"
         onClick={onScrollToPricing}
       >
-        GET IT →
+        GET MY SHEETS →
       </button>
     </div>
   );

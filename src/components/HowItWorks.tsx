@@ -7,7 +7,7 @@ interface HowItWorksProps {
 export const HowItWorks: React.FC<HowItWorksProps> = ({ allowsCards: _allowsCards = false }) => {
   const steps = [
     'Choose your pack and pay securely by card through Stripe.',
-    'Get your download link instantly on screen and by email receipt.',
+    'Get your download link after payment confirmation on screen and by email receipt.',
     'Print or open the sheets and start learning.',
   ];
 

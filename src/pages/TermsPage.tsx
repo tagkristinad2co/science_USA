@@ -168,7 +168,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate, onOpenPolicy }
 
       <section id="section-8" style={{ scrollMarginTop: '80px' }}>
         <p>
-          <strong>8. Refunds.</strong> Because the product is an instant digital download, refunds are handled under our{' '}
+          <strong>8. Refunds.</strong> Because the product is a digital PDF download, refunds are handled under our{' '}
           <button
             type="button"
             onClick={() => onOpenPolicy('refund')}

@@ -66,7 +66,7 @@ export const config: SMVConfig = {
     autoSendEmailOnApprove: false,
   },
   meta: {
-    pixelId: "2122791698316257",
+    pixelId: "1663255244980495",
   },
   socialProof: {
     enabled: true,

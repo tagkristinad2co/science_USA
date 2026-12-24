@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { CountdownState } from '../hooks/useFoundingTimer';
 import { trackAddToCart } from '../utils/metaPixel';
-import { calculatePrice } from '../../shared/pricing';
 
 interface PricingProps {
-  onCheckout: (includeUpgrade: boolean) => void;
+  onCheckout: (pack: '100' | '200') => void;
   price100: string;
   price200: string;
   upgrade: string;
@@ -20,163 +19,213 @@ export const Pricing: React.FC<PricingProps> = ({
   onCheckout,
   price100,
   price200,
-  upgrade,
-  futurePrice100,
-  futurePrice200,
+  upgrade: _upgrade,
+  futurePrice100: _futurePrice100,
+  futurePrice200: _futurePrice200,
   perSheet100,
   perSheet200,
-  countdown,
+  countdown: _countdown,
   allowsCards: _allowsCards = false,
 }) => {
-  const [includeUpgrade, setIncludeUpgrade] = useState(false);
-
-  const displayPrice = includeUpgrade ? price200 : price100;
-  const futurePrice = includeUpgrade ? futurePrice200 : futurePrice100;
-  const perSheet = includeUpgrade ? perSheet200 : perSheet100;
-
-  const checklist = [
-    '100 original illustrated science PDF sheets',
-    'Biology, chemistry, physics & Earth science',
-    'Printable and screen-friendly',
-    'Instant download after payment',
-    'One-time payment, no subscription',
-  ];
+  const handleSelectPack = (pack: '100' | '200') => {
+    if (pack === '200') {
+      trackAddToCart('200', 19.99);
+    } else {
+      trackAddToCart('100', 12.99);
+    }
+    onCheckout(pack);
+  };
 
   return (
-    <section className="section" id="pricing">
-      <div className="ebook-shell center">
+    <section className="section" id="pricing" style={{ background: '#f7f9ff' }}>
+      <div className="shell" style={{ maxWidth: '960px', margin: '0 auto', textAlign: 'center' }}>
         <h2>Choose your pack</h2>
+        <p className="lead" style={{ margin: '0 auto 36px', maxWidth: '640px', fontSize: '17px', color: '#5a667f' }}>
+          Select the study sheet collection that fits your student. One-time payment, digital PDF pack, no subscription.
+        </p>
 
-        <div className="pricebox">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-            <span className="eyebrow" style={{ padding: '6px 12px' }}>
-              100-sheet digital collection
-            </span>
-            {countdown.isFounding && (
-              <span className="pill-lime">FOUNDING PRICE</span>
-            )}
-          </div>
-
-          {countdown.isFounding && (
-            <div
-              style={{
-                background: '#f4f0ff',
-                borderRadius: '10px',
-                padding: '8px 12px',
-                fontSize: '13px',
-                color: 'var(--navy)',
-                fontWeight: 700,
-                margin: '10px auto 14px',
-                maxWidth: '400px',
-              }}
-            >
-              ⏳ Founding price ends in {countdown.formattedTime}
-            </div>
-          )}
-
-          <div className="price">{displayPrice}</div>
-
-          {includeUpgrade && (
-            <div
-              style={{
-                fontSize: '13px',
-                color: 'var(--purple)',
-                fontWeight: 700,
-                marginBottom: '4px',
-              }}
-            >
-              100 sheets {price100} + 100 more sheets {upgrade}
-            </div>
-          )}
-
-          {countdown.isFounding && (
-            <div style={{ fontSize: '13px', color: '#7a8599', marginBottom: '6px' }}>
-              Price goes up to {futurePrice} after launch
-            </div>
-          )}
-
-          <div style={{ fontSize: '13px', color: 'var(--navy)', fontWeight: 600, marginBottom: '6px' }}>
-            That's {perSheet}.
-          </div>
-
-          <p className="fine" style={{ margin: '0 0 16px', color: '#65728d' }}>
-            One-time payment · Personal / household study
-          </p>
-
-          <ul className="includes">
-            {checklist.map((item, i) => (
-              <li key={i}>
-                <span className="check">✓</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-
-          {/* Upsell Add-on Box */}
-          <div className="upsell-box">
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '12px',
-                cursor: 'pointer',
-                userSelect: 'none',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={includeUpgrade}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setIncludeUpgrade(checked);
-                  if (checked) {
-                    const price200Num = calculatePrice('200').amountCents / 100;
-                    trackAddToCart(price200Num);
-                  }
-                }}
-                style={{
-                  marginTop: '3px',
-                  width: '18px',
-                  height: '18px',
-                  accentColor: 'var(--purple)',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              />
-              <div>
-                <span style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '14px' }}>
-                  Add 100 more sheets (200 total): +{upgrade}
-                </span>
-                <p
-                  style={{
-                    margin: '4px 0 0',
-                    fontSize: '13px',
-                    color: '#65728d',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {countdown.isFounding
-                    ? 'One-time purchase.'
-                    : 'Double your collection.'}
-                </p>
-              </div>
-            </label>
-          </div>
-
-          <button
-            type="button"
-            className="btn-lime"
-            onClick={() => onCheckout(includeUpgrade)}
-            style={{ width: '100%', maxWidth: '460px' }}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '24px',
+            alignItems: 'stretch',
+          }}
+        >
+          {/* STANDARD PACK */}
+          <div
+            style={{
+              background: '#fff',
+              border: '2px solid #dbe3ec',
+              borderRadius: '24px',
+              padding: '36px 28px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              boxShadow: '0 10px 30px rgba(20,35,77,.06)',
+              textAlign: 'left',
+              position: 'relative',
+            }}
           >
-            {includeUpgrade
-              ? `GET ALL 200 SHEETS — ${price200} →`
-              : `GET MY 100 SHEETS — ${price100} →`}
-          </button>
+            <div>
+              <div
+                style={{
+                  display: 'inline-block',
+                  background: '#f0f3f8',
+                  color: 'var(--navy)',
+                  fontWeight: 800,
+                  fontSize: '12px',
+                  padding: '6px 14px',
+                  borderRadius: '100px',
+                  textTransform: 'uppercase',
+                  marginBottom: '16px',
+                  letterSpacing: '0.04em',
+                }}
+              >
+                Standard Pack
+              </div>
+              <h3 style={{ fontSize: '22px', marginBottom: '8px', color: 'var(--navy)', fontWeight: 900 }}>
+                100 Illustrated Science Sheets
+              </h3>
+              <div style={{ fontSize: '48px', fontWeight: 950, color: 'var(--navy)', margin: '14px 0 6px', letterSpacing: '-0.03em' }}>
+                {price100} <span style={{ fontSize: '14px', fontWeight: 600, color: '#65728d' }}>USD</span>
+              </div>
+              <div style={{ fontSize: '13px', color: '#65728d', marginBottom: '20px' }}>
+                One-time payment · {perSheet100}
+              </div>
 
-          <div style={{ fontSize: '12px', color: '#65728d', marginTop: '16px' }}>
-            🔒 Secure card checkout by Stripe · USD
+              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 32px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--ink)' }}>
+                  <span style={{ color: '#30a27a', fontWeight: 900, fontSize: '16px' }}>✓</span> 100 printable PDF science study sheets
+                </li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--ink)' }}>
+                  <span style={{ color: '#30a27a', fontWeight: 900, fontSize: '16px' }}>✓</span> Biology, chemistry, physics & Earth science
+                </li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--ink)' }}>
+                  <span style={{ color: '#30a27a', fontWeight: 900, fontSize: '16px' }}>✓</span> Print at home or view on any screen
+                </li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--ink)' }}>
+                  <span style={{ color: '#30a27a', fontWeight: 900, fontSize: '16px' }}>✓</span> Digital PDF pack delivered after payment confirmation
+                </li>
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-dark"
+              onClick={() => handleSelectPack('100')}
+              style={{
+                width: '100%',
+                minHeight: '54px',
+                fontWeight: 900,
+                fontSize: '15px',
+                borderRadius: '14px',
+                boxShadow: '0 8px 24px rgba(16,29,61,.2)',
+              }}
+            >
+              CHOOSE 100 SHEETS – {price100}
+            </button>
           </div>
+
+          {/* BEST VALUE PACK */}
+          <div
+            style={{
+              background: '#fff',
+              border: '3px solid var(--purple)',
+              borderRadius: '24px',
+              padding: '36px 28px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              boxShadow: '0 20px 50px rgba(120,85,245,.15)',
+              textAlign: 'left',
+              position: 'relative',
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                top: '-14px',
+                right: '24px',
+                background: 'var(--purple)',
+                color: '#fff',
+                fontSize: '11px',
+                fontWeight: 900,
+                textTransform: 'uppercase',
+                padding: '6px 16px',
+                borderRadius: '100px',
+                letterSpacing: '0.06em',
+                boxShadow: '0 4px 12px rgba(120,85,245,0.4)',
+              }}
+            >
+              Best Value
+            </div>
+
+            <div>
+              <div
+                style={{
+                  display: 'inline-block',
+                  background: '#f4f0ff',
+                  color: 'var(--purple)',
+                  fontWeight: 800,
+                  fontSize: '12px',
+                  padding: '6px 14px',
+                  borderRadius: '100px',
+                  textTransform: 'uppercase',
+                  marginBottom: '16px',
+                  letterSpacing: '0.04em',
+                }}
+              >
+                Best Value Pack
+              </div>
+              <h3 style={{ fontSize: '22px', marginBottom: '8px', color: 'var(--navy)', fontWeight: 900 }}>
+                200 Illustrated Science Sheets
+              </h3>
+              <div style={{ fontSize: '48px', fontWeight: 950, color: 'var(--navy)', margin: '14px 0 6px', letterSpacing: '-0.03em' }}>
+                {price200} <span style={{ fontSize: '14px', fontWeight: 600, color: '#65728d' }}>USD</span>
+              </div>
+              <div style={{ fontSize: '13px', color: 'var(--purple)', fontWeight: 800, marginBottom: '4px' }}>
+                Double the collection for only $7 more
+              </div>
+              <div style={{ fontSize: '13px', color: '#65728d', marginBottom: '20px' }}>
+                One-time payment · {perSheet200}
+              </div>
+
+              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 32px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--ink)' }}>
+                  <span style={{ color: '#30a27a', fontWeight: 900, fontSize: '16px' }}>✓</span> 200 complete printable PDF science study sheets
+                </li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--ink)' }}>
+                  <span style={{ color: '#30a27a', fontWeight: 900, fontSize: '16px' }}>✓</span> Expanded coverage across all 4 core science areas
+                </li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--ink)' }}>
+                  <span style={{ color: '#30a27a', fontWeight: 900, fontSize: '16px' }}>✓</span> Print at home or view on any screen
+                </li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '14px', color: 'var(--ink)' }}>
+                  <span style={{ color: '#30a27a', fontWeight: 900, fontSize: '16px' }}>✓</span> Digital PDF pack delivered after payment confirmation
+                </li>
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              className="btn-lime"
+              onClick={() => handleSelectPack('200')}
+              style={{
+                width: '100%',
+                minHeight: '54px',
+                fontWeight: 900,
+                fontSize: '15px',
+                borderRadius: '14px',
+              }}
+            >
+              CHOOSE 200 SHEETS – {price200} →
+            </button>
+          </div>
+        </div>
+
+        <div style={{ marginTop: '28px', fontSize: '13px', color: '#65728d', fontWeight: 600 }}>
+          🔒 Secure credit or debit card checkout via Stripe · USD · No recurring subscription
         </div>
       </div>
     </section>

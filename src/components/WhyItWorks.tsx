@@ -2,10 +2,10 @@ import React from 'react';
 
 export const WhyItWorks: React.FC = () => {
   const reasons = [
-    'One topic per page — easy to find, easy to revise',
-    'Diagrams and labels show how ideas connect',
-    'Print for the study table, or view on a phone or tablet',
-    'Great alongside school lessons, tuition or homeschooling',
+    'Make difficult science concepts easier to understand',
+    'Review biology, chemistry, physics and Earth science',
+    'Print at home or study on a screen',
+    'Use alongside school lessons or homeschooling',
   ];
 
   return (

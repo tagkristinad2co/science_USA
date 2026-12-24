@@ -165,7 +165,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               marginBottom: '6px',
             }}
           >
-            Instant Digital Download
+            Digital PDF Pack
           </div>
           <h2
             id="checkout-modal-title"
@@ -179,7 +179,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {packTitle} · {displayPrice}
           </h2>
           <p style={{ fontSize: '13px', color: '#65728d', margin: 0 }}>
-            Printable PDF files delivered digitally immediately upon confirmation.
+            Printable PDF files delivered digitally after payment confirmation.
           </p>
         </div>
 

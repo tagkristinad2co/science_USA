@@ -148,22 +148,23 @@ export function trackViewContent(price100: number): void {
 }
 
 /**
- * AddToCart: when the visitor ticks the +100 sheets upgrade (once per visit)
+ * AddToCart: when the visitor selects a pack (100 or 200) with correct pack and value
  */
-export function trackAddToCart(price200: number): void {
+export function trackAddToCart(pack: '100' | '200', value: number): void {
   if (typeof window === 'undefined') return;
   const pixelId = config.meta?.pixelId?.trim();
   if (!pixelId) return;
 
+  const storageKey = `smv_pixel_add_to_cart_${pack}`;
   try {
-    const alreadyFired = sessionStorage.getItem('smv_pixel_add_to_cart');
+    const alreadyFired = sessionStorage.getItem(storageKey);
     if (alreadyFired) return;
-    sessionStorage.setItem('smv_pixel_add_to_cart', '1');
+    sessionStorage.setItem(storageKey, '1');
   } catch {}
 
   safeFbq('track', 'AddToCart', {
-    content_ids: ['smv-200'],
-    value: price200,
+    content_ids: [`smv-${pack}`],
+    value,
     currency: 'USD',
   });
 }
@@ -185,7 +186,7 @@ export function trackInitiateCheckout(pack: '100' | '200', value: number): void 
 }
 
 /**
- * AddPaymentInfo: when the customer clicks PAY NOW (Stripe) or CONTINUE TO QR PAYMENT (manual)
+ * AddPaymentInfo: when the customer clicks PAY NOW (Stripe)
  */
 export function trackAddPaymentInfo(
   pack: '100' | '200',
@@ -206,7 +207,7 @@ export function trackAddPaymentInfo(
 }
 
 /**
- * Purchase: on the thank-you page or manual order page, ONLY when the server says the order is paid.
+ * Purchase: on the thank-you page, ONLY when the server says the order is paid.
  * De-duplicated with CAPI via { eventID: orderId } as 4th argument.
  * Fire only once per order via localStorage.
  */

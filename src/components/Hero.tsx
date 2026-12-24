@@ -15,160 +15,162 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({
   onScrollToPricing,
   onPreviewImage,
-  price100,
-  perSheet100,
-  futurePrice100,
-  countdown,
+  price100: _price100,
+  perSheet100: _perSheet100,
+  futurePrice100: _futurePrice100,
+  countdown: _countdown,
   allowsCards: _allowsCards = false,
 }) => {
   return (
-    <section className="section" style={{ paddingTop: '48px', paddingBottom: '48px' }}>
-      <div className="ebook-shell center">
-        <div className="eyebrow">Visual science study sheets</div>
-        <h1>
-          Science your child can actually see.{' '}
-          <em>Remember what you learn.</em>
-        </h1>
-        <p className="lead" style={{ margin: '0 auto 28px' }}>
-          100 colorful, illustrated science sheets covering biology, chemistry,
-          physics and Earth science. Clear diagrams, labels and key facts on every
-          page. Print them or use them on screen.
-        </p>
-
-        {/* 3D Stack Mockup */}
-        <div className="mockup-container" aria-label="100-sheet science collection preview">
-          <div className="mockup-glow" />
-          <div
-            className="mockup-sheet one"
-            style={{ cursor: 'pointer' }}
-            onClick={() =>
-              onPreviewImage(
-                '/assets/page-3.webp',
-                'Carbon Cycle',
-                'Carbon cycle science study sheet'
-              )
-            }
-            title="Click to preview sheet"
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
-              <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
-              <img
-                src="/assets/page-3.webp"
-                alt="Carbon cycle sheet"
-                loading="eager"
-                draggable={false}
-                onContextMenu={(e) => e.preventDefault()}
-              />
+    <section className="section" style={{ paddingTop: '32px', paddingBottom: '56px' }}>
+      <div className="hero-container">
+        <div className="hero-grid">
+          {/* Left Column: Text, Subheadline, Bullets, CTAs */}
+          <div>
+            <div className="eyebrow" style={{ marginBottom: '14px' }}>
+              Visual Science Study Sheets
             </div>
-          </div>
-          <div
-            className="mockup-sheet two"
-            style={{ cursor: 'pointer' }}
-            onClick={() =>
-              onPreviewImage(
-                '/assets/page-42.webp',
-                'Periodic Table',
-                'Periodic table science study sheet'
-              )
-            }
-            title="Click to preview sheet"
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
-              <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
-              <img
-                src="/assets/page-42.webp"
-                alt="Periodic table sheet"
-                loading="eager"
-                draggable={false}
-                onContextMenu={(e) => e.preventDefault()}
-              />
-            </div>
-          </div>
-          <div
-            className="mockup-sheet three"
-            style={{ cursor: 'pointer' }}
-            onClick={() =>
-              onPreviewImage(
-                '/assets/page-22.webp',
-                'Human Heart',
-                'Human heart science study sheet'
-              )
-            }
-            title="Click to preview sheet"
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <div className="mockup-ribbon">100 SHEETS</div>
-            <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
-              <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
-              <img
-                src="/assets/page-22.webp"
-                alt="Human heart sheet"
-                loading="eager"
-                draggable={false}
-                onContextMenu={(e) => e.preventDefault()}
-              />
-            </div>
-          </div>
-        </div>
+            <h1>
+              100 Illustrated Science Study Sheets for Just $12.99
+            </h1>
+            <p
+              className="lead"
+              style={{ margin: '0 0 24px', fontSize: '18px', color: '#5a667f', lineHeight: 1.6 }}
+            >
+              Help your child understand science with colorful diagrams, clear explanations and
+              easy-to-review visual study sheets.
+            </p>
 
-        {/* Offer Box */}
-        <div className="offer-card">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-            <span style={{ fontWeight: 800, color: 'var(--purple)', fontSize: '14px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              {countdown.isFounding ? 'Founding price · 100 sheets' : 'Standard pack · 100 sheets'}
-            </span>
-            {countdown.isFounding && (
-              <span className="pill-lime">FOUNDING PRICE</span>
-            )}
-          </div>
-
-          {countdown.isFounding && (
-            <div
+            {/* Immediate before scroll display points */}
+            <ul
               style={{
-                background: '#f4f0ff',
-                borderRadius: '10px',
-                padding: '8px 12px',
-                fontSize: '13px',
-                color: 'var(--navy)',
-                fontWeight: 700,
-                margin: '10px auto 14px',
-                maxWidth: '380px',
+                listStyle: 'none',
+                padding: 0,
+                margin: '0 0 28px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                textAlign: 'left',
               }}
             >
-              ⏳ Offer ends in {countdown.formattedTime}
-            </div>
-          )}
+              <li style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: 800, color: 'var(--navy)' }}>
+                <span style={{ color: '#30a27a', fontSize: '18px' }}>✓</span> $12.99 USD – One-Time Payment
+              </li>
+              <li style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: 800, color: 'var(--navy)' }}>
+                <span style={{ color: '#30a27a', fontSize: '18px' }}>✓</span> 100 Printable PDF Study Sheets
+              </li>
+              <li style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: 800, color: 'var(--navy)' }}>
+                <span style={{ color: '#30a27a', fontSize: '18px' }}>✓</span> No Subscription
+              </li>
+            </ul>
 
-          <div className="price">{price100}</div>
-          <div style={{ fontSize: '13px', color: '#65728d', marginBottom: '4px' }}>
-            one-time payment
+            {/* CTAs */}
+            <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-lime"
+                onClick={onScrollToPricing}
+                style={{ flex: 1, minWidth: '260px', fontSize: '15px', padding: '16px 24px' }}
+              >
+                GET MY 100 SCIENCE SHEETS – $12.99 →
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  const el = document.getElementById('gallery');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  else onScrollToPricing();
+                }}
+                style={{ padding: '15px 22px', borderRadius: '12px', fontWeight: 700 }}
+              >
+                VIEW SAMPLE PAGES
+              </button>
+            </div>
+
+            <div className="offer-trust" style={{ justifyContent: 'flex-start', marginTop: '18px' }}>
+              <span>📦 Digital PDF Pack</span>
+              <span>🔒 Secure checkout by Stripe</span>
+              <span>💳 {config.onlinePaymentLabel}</span>
+            </div>
           </div>
 
-          {countdown.isFounding && (
-            <div style={{ fontSize: '13px', color: '#7a8599', marginBottom: '8px' }}>
-              Price goes up to {futurePrice100} after launch
+          {/* Right Column: Prominent Study Sheet Previews */}
+          <div className="mockup-container" style={{ margin: '0 auto', maxWidth: '420px', width: '100%' }}>
+            <div className="mockup-glow" />
+            <div
+              className="mockup-sheet one"
+              style={{ cursor: 'pointer' }}
+              onClick={() =>
+                onPreviewImage(
+                  '/assets/page-30.webp',
+                  'Sound Waves',
+                  'Sound waves science study sheet'
+                )
+              }
+              title="Click to preview sheet"
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
+                <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
+                <img
+                  src="/assets/page-30.webp"
+                  alt="Sound waves sheet"
+                  loading="eager"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                />
+              </div>
             </div>
-          )}
-
-          <p style={{ fontSize: '14px', color: 'var(--navy)', fontWeight: 600, margin: '10px 0 20px' }}>
-            That's {perSheet100}.
-          </p>
-
-          <button
-            type="button"
-            className="btn-lime"
-            onClick={onScrollToPricing}
-            style={{ width: '100%', maxWidth: '440px' }}
-          >
-            YES, I WANT THE SCIENCE SHEETS →
-          </button>
-
-          <div className="offer-trust">
-            <span>⚡ Instant download</span>
-            <span>🔒 Secure checkout by Stripe</span>
-            <span>💳 {config.onlinePaymentLabel}</span>
+            <div
+              className="mockup-sheet two"
+              style={{ cursor: 'pointer' }}
+              onClick={() =>
+                onPreviewImage(
+                  '/assets/page-42.webp',
+                  'Periodic Table',
+                  'Periodic table science study sheet'
+                )
+              }
+              title="Click to preview sheet"
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
+                <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
+                <img
+                  src="/assets/page-42.webp"
+                  alt="Periodic table sheet"
+                  loading="eager"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                />
+              </div>
+            </div>
+            <div
+              className="mockup-sheet three"
+              style={{ cursor: 'pointer' }}
+              onClick={() =>
+                onPreviewImage(
+                  '/assets/page-22.webp',
+                  'Human Heart',
+                  'Human heart science study sheet'
+                )
+              }
+              title="Click to preview sheet"
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <div className="mockup-ribbon">100 SHEETS</div>
+              <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
+                <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
+                <img
+                  src="/assets/page-22.webp"
+                  alt="Human heart sheet"
+                  loading="eager"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>

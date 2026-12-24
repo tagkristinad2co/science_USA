@@ -1,5 +1,3 @@
-import { config } from '../config';
-
 export interface SheetPreview {
   id: string;
   image: string;
@@ -87,53 +85,38 @@ export interface FAQItem {
 }
 
 export const getFaqItems = (
-  isFounding: boolean,
-  endDateText: string,
-  upgrade: string,
-  bundlePrice: string,
+  _isFounding: boolean,
+  _endDateText: string,
+  _upgrade: string,
+  _bundlePrice: string,
   _allowsCards: boolean = false
 ): FAQItem[] => {
-  const items: FAQItem[] = [];
-
-  if (isFounding) {
-    items.push({
-      question: 'What is the founding price?',
-      answer: `It's our launch price for the first 7 days, until ${endDateText}. After that, the price goes up to ${config.official.price100} for 100 sheets and ${config.official.price200} for 200 sheets.`,
-    });
-  }
-
-  items.push(
+  return [
     {
       question: 'Is this a physical book?',
-      answer: 'No. You get digital PDF sheets to download, view or print at home.',
+      answer: 'No. This is a digital PDF collection that you can download after payment confirmation, view on any screen, or print at home.',
     },
     {
       question: 'How do I receive the sheets?',
       answer:
-        "Right after payment you'll see your download link on the thank-you page, and it's also sent to your email. Save the link so you can download again.",
+        "Right after payment confirmation you'll see your download link on the thank-you page, and it's also sent to your email. Save the link so you can download again.",
     },
     {
       question: 'Which payment methods can I use?',
-      answer: "Pay securely by credit or debit card through Stripe. Your PDF download is available after payment is confirmed.",
+      answer: "Pay securely by credit or debit card through Stripe. Your PDF download is available after payment confirmation.",
     },
     {
-      question: 'What age is it for?',
+      question: 'What age or grade level is this for?',
       answer:
-        'It broadly suits upper primary and lower secondary learners. Difficulty varies by topic, so have a look at the preview pages to check the level.',
+        'It is ideally suited for upper elementary and middle school students (approx. grades 4–8). You can check the preview pages to see the exact level and depth of each topic.',
     },
     {
-      question: 'Does it follow the KSSR / KSSM syllabus?',
-      answer: "It's a supplementary visual reference, not an official syllabus resource. Many topics overlap with school science, but we don't claim formal alignment.",
+      question: 'Does this follow the U.S. school curriculum?',
+      answer: "These illustrated study sheets are designed as a supplemental visual study resource for upper elementary and middle school students. They cover core science topics but are not an official school curriculum or a certified standards-aligned product.",
     },
     {
-      question: `What's the ${upgrade} add-on?`,
-      answer: `Tick it at checkout to get another 100 different sheets, 200 in total, for ${bundlePrice}.`,
-    },
-    {
-      question: 'Can I share it with my class?',
-      answer: "The pack is for personal/household use only. Classroom sharing and resale aren't included.",
+      question: 'Can I share it with my classroom?',
+      answer: "This pack is licensed for individual family and household use. Classroom sharing and commercial resale are not included.",
     }
-  );
-
-  return items;
+  ];
 };
