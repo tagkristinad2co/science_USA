@@ -1,175 +1,49 @@
 import React from 'react';
-import { CountdownState } from '../hooks/useFoundingTimer';
+import { calculatePrice } from '../../shared/pricing';
 import { config } from '../config';
-
 interface HeroProps {
   onScrollToPricing: () => void;
-  onPreviewImage: (image: string, title: string, alt: string) => void;
-  price100: string;
-  perSheet100: string;
-  futurePrice100: string;
-  countdown: CountdownState;
-  allowsCards?: boolean;
+  onCheckout: () => void;
+  ultimateAvailable: boolean;
 }
-
-export const Hero: React.FC<HeroProps> = ({
-  onScrollToPricing,
-  onPreviewImage,
-  price100: _price100,
-  perSheet100: _perSheet100,
-  futurePrice100: _futurePrice100,
-  countdown: _countdown,
-  allowsCards: _allowsCards = false,
-}) => {
+export const Hero: React.FC<HeroProps> = ({ onScrollToPricing, onCheckout, ultimateAvailable }) => {
+  const price = calculatePrice('ultimate').formatted;
   return (
-    <section className="section" style={{ paddingTop: '32px', paddingBottom: '56px' }}>
+    <section className="section ultimate-hero">
       <div className="hero-container">
-        <div className="hero-grid">
-          {/* Left Column: Text, Subheadline, Bullets, CTAs */}
+        <div className="hero-grid ultimate-hero-grid">
           <div>
-            <div className="eyebrow" style={{ marginBottom: '14px' }}>
-              Visual Science Study Sheets
+            <div className="eyebrow">Grades 6–8 • Digital PDF bundle</div>
+            <h1>Science revision, made visual.</h1>
+            <p className="ultimate-subtitle">The Ultimate Science Bundle: seven revision workbooks plus 200 illustrated science sheets.</p>
+            <p className="lead">Review a topic, practice what you know, check the separate answer key, and plan the next study session.</p>
+            <div className="ultimate-mini-stats" aria-label="Bundle contents">
+              <div><strong>7</strong><span>Subjects</span></div>
+              <div><strong>70</strong><span>Topic units</span></div>
+              <div><strong>560</strong><span>Revision pages</span></div>
             </div>
-            <h1>
-              100 Illustrated Science Study Sheets for Just $12.99
-            </h1>
-            <p
-              className="lead"
-              style={{ margin: '0 0 24px', fontSize: '18px', color: '#5a667f', lineHeight: 1.6 }}
-            >
-              Help your child understand science with colorful diagrams, clear explanations and
-              easy-to-review visual study sheets.
-            </p>
-
-            {/* Immediate before scroll display points */}
-            <ul
-              style={{
-                listStyle: 'none',
-                padding: 0,
-                margin: '0 0 28px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-                textAlign: 'left',
-              }}
-            >
-              <li style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: 800, color: 'var(--navy)' }}>
-                <span style={{ color: '#30a27a', fontSize: '18px' }}>✓</span> $12.99 USD – One-Time Payment
-              </li>
-              <li style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: 800, color: 'var(--navy)' }}>
-                <span style={{ color: '#30a27a', fontSize: '18px' }}>✓</span> 100 Printable PDF Study Sheets
-              </li>
-              <li style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: 800, color: 'var(--navy)' }}>
-                <span style={{ color: '#30a27a', fontSize: '18px' }}>✓</span> No Subscription
-              </li>
-            </ul>
-
-            {/* CTAs */}
-            <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn-lime"
-                onClick={onScrollToPricing}
-                style={{ flex: 1, minWidth: '260px', fontSize: '15px', padding: '16px 24px' }}
-              >
-                GET MY 100 SCIENCE SHEETS – $12.99 →
+            <div className="ultimate-hero-price"><strong>{price}</strong><span>USD · One-time payment</span></div>
+            <p className="ultimate-inclusions">Includes 70 parent answer-key pages, master index and printable study planner, plus the 200-sheet collection.</p>
+            <div className="ultimate-hero-actions">
+              <button type="button" className="btn-lime" onClick={ultimateAvailable ? onCheckout : onScrollToPricing}>
+                {ultimateAvailable ? 'GET THE ULTIMATE BUNDLE →' : 'EXPLORE THE PACKS →'}
               </button>
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => {
-                  const el = document.getElementById('gallery');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  else onScrollToPricing();
-                }}
-                style={{ padding: '15px 22px', borderRadius: '12px', fontWeight: 700 }}
-              >
-                VIEW SAMPLE PAGES
-              </button>
+              <a className="btn btn-outline ultimate-secondary" href="#pricing">Sheet packs from {calculatePrice('100').formatted} →</a>
             </div>
-
-            <div className="offer-trust" style={{ justifyContent: 'flex-start', marginTop: '18px' }}>
-              <span>📦 Digital PDF Pack</span>
-              <span>🔒 Secure checkout by Stripe</span>
-              <span>💳 {config.onlinePaymentLabel}</span>
+            {!ultimateAvailable && <p className="availability-note">Ultimate purchase is unavailable at the moment. The 100- and 200-sheet packs remain available.</p>}
+            <div className="offer-trust ultimate-trust">
+              <span>Printable PDFs</span><span>🔒 Stripe checkout</span><span>{config.onlinePaymentLabel}</span><span>No subscription</span>
             </div>
           </div>
-
-          {/* Right Column: Prominent Study Sheet Previews */}
-          <div className="mockup-container" style={{ margin: '0 auto', maxWidth: '420px', width: '100%' }}>
-            <div className="mockup-glow" />
-            <div
-              className="mockup-sheet one"
-              style={{ cursor: 'pointer' }}
-              onClick={() =>
-                onPreviewImage(
-                  '/assets/page-30.webp',
-                  'Sound Waves',
-                  'Sound waves science study sheet'
-                )
-              }
-              title="Click to preview sheet"
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
-                <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
-                <img
-                  src="/assets/page-30.webp"
-                  alt="Sound waves sheet"
-                  loading="eager"
-                  draggable={false}
-                  onContextMenu={(e) => e.preventDefault()}
-                />
+          <div className="ultimate-hero-art">
+            <img src="/assets/revision-hero.png" alt="Actual Science Made Visual biology and Earth science workbook covers and an illustrated space science revision page" width="1200" height="628" fetchPriority="high" />
+            <div className="ultimate-art-caption"><span>Real workbook previews</span><span>Grades 6–8</span></div>
+            <div className="ultimate-original-sheets">
+              <div className="ultimate-sheet-stack" aria-hidden="true">
+                <img src="/assets/page-22.webp" alt="" width="70" height="90" />
+                <img src="/assets/page-30.webp" alt="" width="70" height="90" />
               </div>
-            </div>
-            <div
-              className="mockup-sheet two"
-              style={{ cursor: 'pointer' }}
-              onClick={() =>
-                onPreviewImage(
-                  '/assets/page-42.webp',
-                  'Periodic Table',
-                  'Periodic table science study sheet'
-                )
-              }
-              title="Click to preview sheet"
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
-                <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
-                <img
-                  src="/assets/page-42.webp"
-                  alt="Periodic table sheet"
-                  loading="eager"
-                  draggable={false}
-                  onContextMenu={(e) => e.preventDefault()}
-                />
-              </div>
-            </div>
-            <div
-              className="mockup-sheet three"
-              style={{ cursor: 'pointer' }}
-              onClick={() =>
-                onPreviewImage(
-                  '/assets/page-22.webp',
-                  'Human Heart',
-                  'Human heart science study sheet'
-                )
-              }
-              title="Click to preview sheet"
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              <div className="mockup-ribbon">100 SHEETS</div>
-              <div className="protected-preview" style={{ width: '100%', height: '100%', position: 'relative' }}>
-                <div className="watermark-overlay" aria-hidden="true" onContextMenu={(e) => e.preventDefault()} />
-                <img
-                  src="/assets/page-22.webp"
-                  alt="Human heart sheet"
-                  loading="eager"
-                  draggable={false}
-                  onContextMenu={(e) => e.preventDefault()}
-                />
-              </div>
+              <div><strong>Plus 200 illustrated science sheets</strong><p>Original visual reference collection included in the Ultimate bundle.</p></div>
             </div>
           </div>
         </div>

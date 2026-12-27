@@ -2,7 +2,8 @@ import crypto from 'crypto';
 import type { Order, OrderStore, ReceiptStore, OrderStatus, OrderMethod } from './types.ts';
 import { calculatePrice } from '../shared/pricing.ts';
 import { validateCheckoutInput, generateOrderId, maskEmail } from './validation.ts';
-import { getDownloadLink } from './downloads.ts';
+import { getDownloadLink, isUltimateAvailable } from './downloads.ts';
+import type { PremiumAssetStore } from './premium.ts';
 import { detectFileType } from './magic-bytes.ts';
 import { constantTimeTokenCompare } from './admin-auth.ts';
 import {
@@ -27,6 +28,7 @@ export async function processManualCreate(
   }
 
   const { pack, name, email, phone } = validation.value;
+  if (pack === 'ultimate') return { status: 400, body: { error: 'The Ultimate bundle is available through Stripe checkout only.' } };
 
   const downloadLink = getDownloadLink(pack);
   if (!downloadLink) {
@@ -356,7 +358,8 @@ export async function processAdminAction(
     hideFromSocialProof?: boolean;
     paymentRefNo?: string;
     forceDuplicate?: boolean;
-  }
+  },
+  premiumStore?: PremiumAssetStore
 ): Promise<{ status: number; body: any }> {
   const { orderId, action, reason, adminUser, hideFromSocialProof, paymentRefNo, forceDuplicate } = body;
   if (!orderId || !action) {
@@ -384,24 +387,9 @@ export async function processAdminAction(
 
   if (action === 'resend_email') {
     if (order.status === 'paid') {
-      const downloadUrl = getDownloadLink(order.pack) || '';
-      const orderPageUrl = order.method === 'stripe'
-        ? `${siteUrl}/thank-you?order_id=${order.orderId}&session_id=${order.stripeSessionId || ''}`
-        : `${siteUrl}/order/${order.orderId}?t=${order.accessToken || ''}`;
-      const sent = await sendOrderApprovedEmail({
-        customerEmail: order.email,
-        customerName: order.name,
-        orderId: order.orderId,
-        pack: order.pack,
-        downloadUrl,
-        orderPageUrl,
-        replyTo: config.business?.email,
-      });
-      if (sent) {
-        const now = new Date().toISOString();
-        await store.update(order.orderId, { emailSentAt: now });
-      }
-      return { status: 200, body: { ok: true, message: 'Order approval email resent' } };
+      // Use the same paid-only, rate-limited send flow as the dedicated admin endpoint.
+      return processAdminSendDownloadEmail(store, siteUrl, { orderId: order.orderId, email: order.email, adminUser }, premiumStore);
+
     }
 
     if (order.status === 'rejected') {
@@ -658,7 +646,8 @@ export async function processAdminGetReceipt(
 export async function processAdminSendDownloadEmail(
   store: OrderStore,
   siteUrl: string,
-  body: { orderId: string; email: string; adminUser?: string }
+  body: { orderId: string; email: string; adminUser?: string },
+  premiumStore?: PremiumAssetStore
 ): Promise<{ status: number; body: any }> {
   const { orderId, email, adminUser } = body;
   if (!orderId) {
@@ -674,6 +663,8 @@ export async function processAdminSendDownloadEmail(
   if (order.status !== 'paid') {
     return { status: 400, body: { error: 'Order is not paid yet' } };
   }
+
+  if (order.pack === 'ultimate' && !(await isUltimateAvailable(premiumStore, true))) return { status: 503, body: { error: 'Premium download is temporarily unavailable. Restore the private asset and signing configuration before resending.' } };
 
   // Validate the email
   const targetEmail = (email || '').trim().toLowerCase();

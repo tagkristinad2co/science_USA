@@ -1,3 +1,4 @@
+import { calculatePrice } from '../../shared/pricing';
 import React from 'react';
 import { config } from '../config';
 import { PolicyPageLayout, TocItem } from '../components/PolicyPageLayout';
@@ -14,7 +15,7 @@ const toc: TocItem[] = [
   { id: 'section-1', title: 'Payment provider' },
   { id: 'section-2', title: 'Accepted payment methods' },
   { id: 'section-3', title: 'Currency and prices' },
-  { id: 'section-4', title: 'Founding and official prices' },
+  { id: 'section-4', title: 'Current prices' },
   { id: 'section-5', title: 'One-time payment' },
   { id: 'section-6', title: 'Payment confirmation' },
   { id: 'section-7', title: 'Pending, failed and cancelled payments' },
@@ -31,7 +32,7 @@ export const PaymentPolicyPage: React.FC<PaymentPolicyPageProps> = ({
   onOpenPolicy,
   allowsCards: _allowsCards = false,
 }) => {
-  const { business, policiesLastUpdated, founding, official } = config;
+  const { business, policiesLastUpdated } = config;
 
   return (
     <PolicyPageLayout
@@ -63,10 +64,7 @@ export const PaymentPolicyPage: React.FC<PaymentPolicyPageProps> = ({
 
       <section id="section-4" style={{ scrollMarginTop: '80px' }}>
         <p>
-          <strong>4. Founding and official prices.</strong> During our launch, founding prices apply until the date and
-          time shown on the website: 100 sheets {founding.price100}, or 200 sheets {founding.price200} with the upgrade.
-          After that, official prices apply: 100 sheets {official.price100}, or 200 sheets {official.price200} with the
-          upgrade.
+          <strong>4. Current prices.</strong> The 100-sheet pack is {calculatePrice('100').formatted}, the 200-sheet pack is {calculatePrice('200').formatted}, and the Ultimate Science Bundle is {calculatePrice('ultimate').formatted} when available. The Stripe checkout total is shown before payment.
         </p>
       </section>
 
@@ -95,7 +93,7 @@ export const PaymentPolicyPage: React.FC<PaymentPolicyPageProps> = ({
 
       <section id="section-8" style={{ scrollMarginTop: '80px' }}>
         <p>
-          <strong>8. Receipts.</strong> Stripe emails a payment receipt, and we email your download link once payment is confirmed.
+          <strong>8. Receipts.</strong> Stripe emails a payment receipt, and we email your download link(s) once payment is confirmed.
           Your order number is shown
           on your order confirmation and thank-you page.
         </p>

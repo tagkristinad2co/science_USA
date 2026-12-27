@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import type { Order, OrderStore } from './types.ts';
 import { getEnv } from './env.ts';
+import { getProduct } from '../shared/pricing.ts';
 import { config } from '../src/config.ts';
 
 function sha256(val: string): string {
@@ -40,7 +41,7 @@ export async function sendMetaCapiPurchase(
   siteUrl: string
 ): Promise<void> {
   // Never send twice
-  if (order.capiSentAt) {
+  if (order.capiSentAt || (order.capiLastAttemptAt && Date.now() - new Date(order.capiLastAttemptAt).getTime() < 60_000)) {
     return;
   }
 
@@ -56,12 +57,12 @@ export async function sendMetaCapiPurchase(
   const testEventCode = getEnv('META_TEST_EVENT_CODE');
 
   try {
+    await store.update(order.orderId, { capiLastAttemptAt: new Date().toISOString() });
     const paidDate = order.paidAt ? new Date(order.paidAt) : new Date();
     const eventTime = Math.floor(paidDate.getTime() / 1000);
 
-    const userData: Record<string, any> = {
-      country: [sha256('my')],
-    };
+    // No inferred country: the US storefront may serve customers in multiple locations.
+    const userData: Record<string, any> = {};
 
     if (order.email) {
       userData.em = [sha256(order.email.trim().toLowerCase())];
@@ -106,7 +107,7 @@ export async function sendMetaCapiPurchase(
       custom_data: {
         currency: (order.currency ?? 'myr').toUpperCase(),
         value: amountInCurrency,
-        content_ids: [`smv-${order.pack}`],
+        content_ids: [getProduct(order.pack).contentId],
         content_type: 'product',
         num_items: 1,
         payment_method: paymentMethod,
@@ -132,7 +133,7 @@ export async function sendMetaCapiPurchase(
     });
 
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    if (!res.ok || !(typeof data.events_received === 'number' && data.events_received >= 1)) {
       console.warn(`[Meta CAPI Warning] Event for order ${order.orderId} returned status ${res.status}:`, data);
       console.log('[Meta CAPI] Purchase sent: failed');
     } else {

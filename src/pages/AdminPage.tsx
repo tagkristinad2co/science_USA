@@ -1,8 +1,10 @@
+import { PremiumAssetAdmin } from '../components/PremiumAssetAdmin';
+import { orderPackLabel, type Pack } from '../../shared/pricing';
 import React, { useState, useEffect } from 'react';
 
 interface OrderItem {
   orderId: string;
-  pack: '100' | '200';
+  pack: Pack;
   amount: number;
   name: string;
   email: string;
@@ -288,7 +290,7 @@ export const AdminPage: React.FC<{ onNavigate: (path: string) => void }> = ({ on
         escapeCsv(o.orderId),
         escapeCsv(new Date(o.createdAt).toLocaleString('en-MY')),
         escapeCsv(o.method || 'fpx'),
-        escapeCsv(`${o.pack} sheets`),
+        escapeCsv(orderPackLabel(o.pack)),
         escapeCsv((o.amount / 100).toFixed(2)),
         escapeCsv((o.currency ?? 'myr').toUpperCase()),
         escapeCsv(o.status),
@@ -575,9 +577,12 @@ export const AdminPage: React.FC<{ onNavigate: (path: string) => void }> = ({ on
             </button>
             <button
               type="button"
-              onClick={() => {
-                document.cookie = 'admin_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-                setIsAuthenticated(false);
+              onClick={async () => {
+                try {
+                  const result = await fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'});
+                  if (!result.ok) throw new Error('Sign-out failed');
+                  setIsAuthenticated(false);
+                } catch { alert('Unable to sign out. Please retry.'); }
               }}
               style={{ background: 'none', border: 'none', color: '#64748b', fontSize: '13px', cursor: 'pointer' }}
             >
@@ -606,6 +611,8 @@ export const AdminPage: React.FC<{ onNavigate: (path: string) => void }> = ({ on
             <strong>CRITICAL RULE:</strong> Approve only after you see the money in your DuitNow / TnG account with the correct amount. Receipts can be faked or altered. A receipt upload is never proof of payment.
           </div>
         </div>
+
+        <PremiumAssetAdmin />
 
         {/* Tabs & Search */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
@@ -800,7 +807,7 @@ export const AdminPage: React.FC<{ onNavigate: (path: string) => void }> = ({ on
                         <div style={{ fontWeight: 600, color: 'var(--navy)' }}>
                           {isManual ? '📱 QR Manual' : isStripe ? '💳 Stripe' : 'toyyibPay'}
                         </div>
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>{o.pack} sheets</div>
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>{orderPackLabel(o.pack)}</div>
                       </td>
                       <td style={{ padding: '14px 16px', verticalAlign: 'top', fontWeight: 800, color: 'var(--navy)' }}>
                         {amountStr}
@@ -1158,7 +1165,7 @@ export const AdminPage: React.FC<{ onNavigate: (path: string) => void }> = ({ on
                         {amountStr}
                       </div>
                       <div style={{ fontSize: '12px', color: '#65728d' }}>
-                        {o.pack} sheets pack
+                        {orderPackLabel(o.pack)}
                       </div>
                     </div>
                   </div>

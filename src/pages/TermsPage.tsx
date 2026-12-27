@@ -95,8 +95,8 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate, onOpenPolicy }
 
       <section id="section-2" style={{ scrollMarginTop: '80px' }}>
         <p>
-          <strong>2. The product.</strong> Science Made Visual sells digital science study sheets in PDF format: a 100-sheet
-          pack, or a 200-sheet pack when the optional upgrade is selected. The product is delivered digitally only. Nothing is
+          <strong>2. The product.</strong> Science Made Visual sells digital PDF learning resources: the 100-sheet pack, the 200-sheet pack,
+          and the Ultimate Science Bundle containing the 200-sheet collection plus the complete seven-subject revision library in a ZIP. The product is delivered digitally only. Nothing is
           shipped. The preview images on this website are watermarked samples; the files you receive are not watermarked.
         </p>
       </section>
@@ -135,7 +135,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate, onOpenPolicy }
       <section id="section-6" style={{ scrollMarginTop: '80px' }}>
         <p>
           <strong>6. Licence to use.</strong> When your payment is confirmed, we grant you a personal, non-exclusive,
-          non-transferable licence to download, view and print the sheets for personal and household learning, including home
+          non-transferable licence to download, view and print the digital files for personal and household learning, including home
           schooling of children in your own household. You may not:
         </p>
         <ul style={{ paddingLeft: '24px', margin: '12px 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>

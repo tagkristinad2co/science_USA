@@ -1,3 +1,5 @@
+import { NetlifyPremiumAssetStore } from '../../server-lib/premium-store-blobs.ts';
+const premiumStore = new NetlifyPremiumAssetStore();
 import type { Config, Context } from '@netlify/functions';
 import { NetlifyBlobsOrderStore } from '../../server-lib/order-store-blobs.ts';
 import { processStripeWebhook } from '../../server-lib/stripe.ts';
@@ -18,7 +20,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
     const signature = req.headers.get('stripe-signature');
     const siteUrl = getEnv('SITE_URL') || new URL(req.url).origin;
 
-    const result = await processStripeWebhook(store, rawBody, signature, siteUrl);
+    const result = await processStripeWebhook(store, rawBody, signature, siteUrl, premiumStore);
 
     return new Response(JSON.stringify(result.body), {
       status: result.status,

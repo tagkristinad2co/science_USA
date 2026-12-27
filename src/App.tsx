@@ -4,6 +4,7 @@ import { SheetPreview, getFaqItems } from './data/content';
 import { useFoundingTimer } from './hooks/useFoundingTimer';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { RevisionLibrary } from './components/RevisionLibrary';
 import { SoundFamiliar } from './components/SoundFamiliar';
 import { WhatInside } from './components/WhatInside';
 import { WhyItWorks } from './components/WhyItWorks';
@@ -21,9 +22,9 @@ import { PolicyModal, PolicyType } from './components/PolicyModal';
 import { CheckoutModal } from './components/CheckoutModal';
 import { ThankYouPage } from './components/ThankYouPage';
 import { Toast } from './components/Toast';
-import { SocialProofPopup } from './components/SocialProofPopup';
-import { initMetaPixel, trackPageView, trackViewContent } from './utils/metaPixel';
-import { calculatePrice } from '../shared/pricing';
+import { initMetaPixel, trackPageView, trackViewContent, trackAddToCart } from './utils/metaPixel';
+import { clearOrderAccess } from './utils/orderAccess';
+import { calculatePrice, type Pack } from '../shared/pricing';
 
 // Policy Pages
 import { TermsPage } from './pages/TermsPage';
@@ -78,20 +79,37 @@ export const App: React.FC = () => {
 
   // Track PageView on SPA route changes (never twice for same URL)
   useEffect(() => {
-    trackPageView();
-  }, [routeState]);
-
-  // Track ViewContent once per visit on sales landing page
-  useEffect(() => {
-    if (currentRoute === 'home') {
-      const price100Num = calculatePrice('100').amountCents / 100;
-      trackViewContent(price100Num);
+    if (currentRoute !== 'thank-you') {
+      clearOrderAccess();
+      initMetaPixel();
     }
+    trackPageView();
+  }, [routeState, currentRoute]);
+
+  // Server exposes only product availability, never the private purchase links.
+  const [ultimateAvailable, setUltimateAvailable] = useState(false);
+  const [availabilityKnown, setAvailabilityKnown] = useState(false);
+  useEffect(() => {
+    if (currentRoute !== 'home') return;
+    let active = true;
+    fetch('/api/payment-methods', { cache: 'no-store' })
+      .then(res => { if (!res.ok) throw new Error('Availability unavailable'); return res.json(); })
+      .then(data => { if (active) setUltimateAvailable(data.ultimateAvailable === true); })
+      .catch(() => { if (active) setUltimateAvailable(false); })
+      .finally(() => { if (active) setAvailabilityKnown(true); });
+    return () => { active = false; };
   }, [currentRoute]);
+  // ViewContent reflects the primary offer actually available on this page.
+  useEffect(() => {
+    if (currentRoute === 'home' && availabilityKnown) {
+      const pack = ultimateAvailable ? 'ultimate' : '100';
+      trackViewContent(pack, calculatePrice(pack).amountCents / 100);
+    }
+  }, [currentRoute, availabilityKnown, ultimateAvailable]);
 
   // Checkout modal state
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
-  const [selectedPack, setSelectedPack] = useState<'100' | '200'>('100');
+  const [selectedPack, setSelectedPack] = useState<Pack>('100');
   const [checkoutDisplayPrice, setCheckoutDisplayPrice] = useState<string>('');
 
   // Dynamic pricing based on founding state
@@ -99,11 +117,7 @@ export const App: React.FC = () => {
   const price100 = currentTier.price100;
   const price200 = currentTier.price200;
   const upgrade = currentTier.upgrade;
-  const futurePrice100 = config.official.price100;
-  const futurePrice200 = config.official.price200;
 
-  const perSheet100 = `about $${(calculatePrice('100').amountCents / 10000).toFixed(2)} per sheet`;
-  const perSheet200 = `about $${(calculatePrice('200').amountCents / 20000).toFixed(2)} per sheet with 200`;
 
   // Navigation handler
   const handleNavigate = useCallback((path: string) => {
@@ -183,19 +197,19 @@ export const App: React.FC = () => {
       return;
     }
 
-    document.title = 'Science Made Visual | 100 Illustrated Science Study Sheets';
+    document.title = 'Science Made Visual | Ultimate Science Bundle & Illustrated Study Sheets';
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
       metaDesc.setAttribute(
         'content',
-        'Discover 100 colorful illustrated science study sheets covering biology, chemistry, physics and Earth science. Printable PDF, digital PDF pack.'
+        'Seven-subject science revision workbooks for Grades 6–8, plus 200 illustrated science sheets in the Ultimate bundle. Shop digital printable PDF packs.'
       );
     }
     const ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) {
       ogDesc.setAttribute(
         'content',
-        'Discover 100 colorful illustrated science study sheets covering biology, chemistry, physics and Earth science. Printable PDF, digital PDF pack.'
+        'Seven-subject science revision workbooks for Grades 6–8, plus 200 illustrated science sheets in the Ultimate bundle. Shop digital printable PDF packs.'
       );
     }
   }, [currentRoute]);
@@ -224,16 +238,12 @@ export const App: React.FC = () => {
     handleScrollTo('pricing');
   };
 
-  const handleCheckout = (packOrUpgrade: '100' | '200' | boolean = '100') => {
-    let pack: '100' | '200' = '100';
-    if (typeof packOrUpgrade === 'boolean') {
-      pack = packOrUpgrade ? '200' : '100';
-    } else {
-      pack = packOrUpgrade;
-    }
-    const price = pack === '200' ? price200 : price100;
+  const handleCheckout = (pack: Pack) => {
+    if (pack === 'ultimate' && !ultimateAvailable) return;
+    const price = calculatePrice(pack);
+    trackAddToCart(pack, price.amountCents / 100);
     setSelectedPack(pack);
-    setCheckoutDisplayPrice(price);
+    setCheckoutDisplayPrice(price.formatted);
     setCheckoutModalOpen(true);
   };
 
@@ -269,16 +279,6 @@ export const App: React.FC = () => {
     }
 
     setActivePolicy(type);
-  };
-
-  const handlePreviewCustomImage = (image: string, title: string, alt: string) => {
-    setActiveSheet({
-      id: 'custom-preview',
-      image,
-      title,
-      alt,
-      category: 'Biology',
-    });
   };
 
   const handleCloseCheckoutModal = useCallback(() => {
@@ -347,16 +347,10 @@ export const App: React.FC = () => {
 
           <main id="main">
             {/* 2. Hero with Mockup & Offer box */}
-            <Hero
-              onScrollToPricing={handleScrollToPricing}
-              onPreviewImage={handlePreviewCustomImage}
-              price100={price100}
-              perSheet100={perSheet100}
-              futurePrice100={futurePrice100}
-              countdown={countdown}
-              allowsCards={allowsCards}
-            />
-
+            <Hero onScrollToPricing={handleScrollToPricing}
+              onCheckout={() => handleCheckout('ultimate')}
+              ultimateAvailable={ultimateAvailable} />
+            <RevisionLibrary />
             {/* 3. Sound familiar? */}
             <SoundFamiliar />
 
@@ -374,18 +368,7 @@ export const App: React.FC = () => {
             <WhoItIsFor />
 
             {/* 7. Pricing / offer */}
-            <Pricing
-              onCheckout={handleCheckout}
-              price100={price100}
-              price200={price200}
-              upgrade={upgrade}
-              futurePrice100={futurePrice100}
-              futurePrice200={futurePrice200}
-              perSheet100={perSheet100}
-              perSheet200={perSheet200}
-              countdown={countdown}
-              allowsCards={allowsCards}
-            />
+            <Pricing onCheckout={handleCheckout} ultimateAvailable={ultimateAvailable} />
 
             {/* 8. How it works */}
             <HowItWorks allowsCards={allowsCards} />
@@ -406,6 +389,7 @@ export const App: React.FC = () => {
             <FinalCTA
               onScrollToPricing={handleScrollToPricing}
               price100={price100}
+              ultimateAvailable={ultimateAvailable}
               countdown={countdown}
               allowsCards={allowsCards}
             />
@@ -450,12 +434,6 @@ export const App: React.FC = () => {
         onClose={handleCloseToast}
       />
 
-      {/* Social proof popup: only visible on sales page and when modals are closed */}
-      {currentRoute === 'home' && (
-        <SocialProofPopup
-          isBlocked={checkoutModalOpen || activeSheet !== null || activePolicy !== null}
-        />
-      )}
     </div>
   );
 };

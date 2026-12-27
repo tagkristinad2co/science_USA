@@ -1,3 +1,5 @@
+import { getProduct, isPack } from '../shared/pricing.ts';
+import { getDownloadResources } from './downloads.ts';
 import { getEnv } from './env.ts';
 import { config } from '../src/config.ts';
 
@@ -212,6 +214,11 @@ export async function sendOrderApprovedEmailDetailed(params: {
   orderPageUrl?: string;
   replyTo?: string;
 }): Promise<{ ok: boolean; messageId?: string; error?: string }> {
+  // All callers verify paid status first. Re-resolve the trusted server-only destinations for every delivery/resend.
+  const siteUrl = params.orderPageUrl ? new URL(params.orderPageUrl).origin : undefined;
+  const resources = isPack(params.pack) ? getDownloadResources(params.pack, params.orderId, siteUrl) : null;
+  if (!resources || !isPack(params.pack)) return { ok: false, error: 'Download resources are not configured for this order.' };
+  const productTitle = getProduct(params.pack).title;
   const apiKey = getEnv('RESEND_API_KEY');
   const fromEmail = getEnv('EMAIL_FROM') || 'Science Made Visual <orders@bloxmath.quest>';
 
@@ -223,12 +230,12 @@ export async function sendOrderApprovedEmailDetailed(params: {
 
   const firstName = escapeHtml(extractFirstName(params.customerName));
   const orderIdEsc = escapeHtml(params.orderId);
-  const packEsc = escapeHtml(params.pack);
+  const packEsc = escapeHtml(productTitle);
   const supportEmail = params.replyTo || config.business?.email || 'support.mathceria@gmail.com';
   const supportEmailEsc = escapeHtml(supportEmail);
   const businessName = escapeHtml(config.business?.name || 'TRE Marketing Enterprise');
 
-  const subject = 'Payment confirmed – your Science Made Visual sheets are ready 🎉';
+  const subject = 'Payment confirmed – your Science Made Visual files are ready 🎉';
 
   const orderPageSection = params.orderPageUrl
     ? `
@@ -236,7 +243,7 @@ export async function sendOrderApprovedEmailDetailed(params: {
         You can also access your files and view your order any time at your private order page:
       </p>
       <p style="margin: 0 0 20px;">
-        <a href="${params.orderPageUrl}" style="color: #7855f5; font-weight: 700; text-decoration: underline;">
+        <a href="${escapeHtml(params.orderPageUrl)}" style="color: #7855f5; font-weight: 700; text-decoration: underline;">
           ${escapeHtml(params.orderPageUrl)}
         </a>
       </p>
@@ -251,17 +258,15 @@ export async function sendOrderApprovedEmailDetailed(params: {
         </span>
       </div>
       <h2 style="color: #101d3d; font-size: 24px; font-weight: 900; margin: 0 0 16px; line-height: 1.25;">
-        Payment confirmed – your sheets are ready!
+        Payment confirmed – your files are ready!
       </h2>
       <p style="font-size: 15px; margin: 0 0 16px;">Hi ${firstName},</p>
       <p style="font-size: 15px; margin: 0 0 20px;">
-        Your payment for order <strong>${orderIdEsc}</strong> (${packEsc}-sheet pack) has been confirmed! You can now download your complete science sheets collection below:
+        Your payment for order <strong>${orderIdEsc}</strong> (${packEsc}) has been confirmed! You can download the files included in your order below:
       </p>
 
       <div style="margin: 28px 0;">
-        <a href="${params.downloadUrl}" style="background: #d4fa73; color: #101d3d; padding: 16px 32px; border-radius: 12px; font-weight: 900; text-decoration: none; display: inline-block; font-size: 16px; box-shadow: 0 4px 14px rgba(212, 250, 115, 0.45);">
-          DOWNLOAD YOUR SHEETS (PDF) →
-        </a>
+        ${resources.map(resource => `<div style="margin: 12px 0;"><a href="${escapeHtml(resource.url)}" style="background: #d4fa73; color: #101d3d; padding: 16px 22px; border-radius: 12px; font-weight: 900; text-decoration: none; display: inline-block; font-size: 15px;">${escapeHtml(resource.label)} →</a></div>`).join('')}
       </div>
 
       <p style="font-size: 14px; font-weight: 700; color: #101d3d; margin: 20px 0 8px;">
@@ -282,10 +287,9 @@ export async function sendOrderApprovedEmailDetailed(params: {
 
   const text = `Hi ${extractFirstName(params.customerName)},
 
-Your payment for order ${params.orderId} (${params.pack}-sheet pack) has been confirmed!
+Your payment for order ${params.orderId} (${productTitle}) has been confirmed!
 
-Download your science sheets (PDF):
-${params.downloadUrl}
+${resources.map(resource => resource.label + '\n' + resource.url).join('\n\n')}
 
 Save this email so you can download again anytime.
 ${params.orderPageUrl ? `\nPrivate order page:\n${params.orderPageUrl}\n` : ''}

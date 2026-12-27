@@ -3,7 +3,7 @@ import { config } from '../config';
 
 interface RecentSale {
   displayName: string;
-  pack: '100' | '200';
+  pack: '100' | '200' | 'ultimate';
   paidAt: string;
 }
 
@@ -291,7 +291,7 @@ export const SocialProofPopup: React.FC<SocialProofPopupProps> = ({ isBlocked = 
           </div>
         ) : (
           <img
-            src={currentItem.sale.pack === '200' ? '/assets/page-42.webp' : '/assets/page-3.webp'}
+            src={currentItem.sale.pack === 'ultimate' ? '/assets/revision-hero.png' : currentItem.sale.pack === '200' ? '/assets/page-42.webp' : '/assets/page-3.webp'}
             alt=""
             aria-hidden="true"
             style={{
@@ -342,7 +342,7 @@ export const SocialProofPopup: React.FC<SocialProofPopupProps> = ({ isBlocked = 
                   whiteSpace: 'nowrap',
                 }}
               >
-                {currentItem.sale.displayName} bought the {currentItem.sale.pack}-sheet pack
+                {currentItem.sale.displayName} bought the {currentItem.sale.pack === 'ultimate' ? 'Ultimate Science Bundle' : currentItem.sale.pack + '-sheet pack'}
               </div>
               <div
                 style={{

@@ -1,3 +1,5 @@
+import { NetlifyPremiumAssetStore } from '../../server-lib/premium-store-blobs.ts';
+const premiumStore = new NetlifyPremiumAssetStore();
 import type { Config, Context } from '@netlify/functions';
 import { NetlifyBlobsOrderStore } from '../../server-lib/order-store-blobs.ts';
 import { processAdminSendDownloadEmail } from '../../server-lib/manual.ts';
@@ -30,7 +32,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
       orderId: body.orderId,
       email: body.email,
       adminUser: 'owner',
-    });
+    }, premiumStore);
 
     return new Response(JSON.stringify(result.body), {
       status: result.status,

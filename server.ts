@@ -25,6 +25,8 @@ import {
   verifyAdminSession,
 } from './server-lib/admin-auth.ts';
 import type { OrderStatus } from './server-lib/types.ts';
+import { MemoryPremiumAssetStore, getPremiumAdminInfo, uploadPremiumAsset, servePremiumDownload, PREMIUM_ASSET_MAX } from './server-lib/premium.ts';
+import { isUltimateAvailable } from './server-lib/downloads.ts';
 import { getRecentSales } from './server-lib/recent-sales.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -36,6 +38,7 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 console.log('DEV preview: orders are in memory, not for real payments');
 const devStore = new InMemoryOrderStore();
 const devReceiptStore = new InMemoryReceiptStore();
+const premiumStore = new MemoryPremiumAssetStore();
 
 // Enable trust proxy
 app.set('trust proxy', 1);
@@ -68,10 +71,12 @@ const checkoutLimiter = rateLimit({
 });
 
 // Public endpoint for payment methods info
-app.get('/api/payment-methods', (_req: Request, res: Response) => {
+app.get('/api/payment-methods', async (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
     onlineLabel: 'Credit or debit card via Stripe',
     manualEnabled: false,
+    ultimateAvailable: await isUltimateAvailable(premiumStore),
   });
 });
 
@@ -100,7 +105,7 @@ app.post('/api/checkout', checkoutLimiter, async (req: Request, res: Response): 
     clientIp,
     userAgent,
   };
-  const result = await processStripeCheckout(devStore, siteUrl, req.body, metaInfo);
+  const result = await processStripeCheckout(devStore, siteUrl, req.body, metaInfo, premiumStore);
   res.status(result.status).json(result.body);
 });
 
@@ -109,7 +114,7 @@ app.post('/api/stripe/webhook', async (req: Request, res: Response): Promise<voi
   const rawBody = (req as any).rawBody ? (req as any).rawBody.toString('utf8') : JSON.stringify(req.body);
   const signature = req.headers['stripe-signature'] as string;
   const siteUrl = getSiteUrl(req);
-  const result = await processStripeWebhook(devStore, rawBody, signature, siteUrl);
+  const result = await processStripeWebhook(devStore, rawBody, signature, siteUrl, premiumStore);
   res.status(result.status).json(result.body);
 });
 
@@ -119,7 +124,8 @@ app.get('/api/order-status', async (req: Request, res: Response): Promise<void> 
   const sessionId = (req.query.session_id || req.query.sessionId || '').toString();
   const siteUrl = getSiteUrl(req);
 
-  const result = await processStripeOrderStatus(devStore, orderId, sessionId, siteUrl);
+  res.setHeader('Cache-Control', 'private, no-store');
+  const result = await processStripeOrderStatus(devStore, orderId, sessionId, siteUrl, premiumStore);
   res.status(result.status).json(result.body);
 });
 
@@ -157,6 +163,12 @@ app.post('/api/admin/login', (req: Request, res: Response): void => {
   }
 });
 
+app.post('/api/admin/logout', (_req: Request, res: Response) => {
+  res.clearCookie('admin_session',{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/'});
+  res.setHeader('Cache-Control','no-store');
+  res.json({ok:true});
+});
+
 // Admin auth middleware for Express
 function requireAdminAuth(req: Request, res: Response, next: () => void) {
   const cookies = parseCookies(req.headers.cookie);
@@ -166,6 +178,25 @@ function requireAdminAuth(req: Request, res: Response, next: () => void) {
   }
   next();
 }
+
+// Private asset management in preview: in memory only (not production storage).
+app.get('/api/admin/premium-asset', requireAdminAuth, async (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.json(await getPremiumAdminInfo(premiumStore));
+});
+app.post('/api/admin/premium-asset', requireAdminAuth, express.raw({ type: 'application/zip', limit: PREMIUM_ASSET_MAX }), async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control','private, no-store');
+  if (!Buffer.isBuffer(req.body)) { res.status(415).json({error:'Select the approved ZIP archive.'}); return; }
+  const result=await uploadPremiumAsset(premiumStore,new Uint8Array(req.body),req.query.replace==='1');
+  res.status(result.status).json(result.body);
+});
+app.get('/api/premium-download', async (req: Request,res: Response) => {
+  res.set({'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'});
+  const result=await servePremiumDownload(premiumStore,devStore,String(req.query.order_id||''),String(req.query.token||''));
+  res.status(result.status).type(result.contentType);
+  if ('filename' in result && result.filename) res.set('Content-Disposition','attachment; filename="'+result.filename+'"');
+  res.send(typeof result.body==='string'?result.body:Buffer.from(result.body));
+});
 
 // 9. GET /api/admin/orders
 app.get('/api/admin/orders', requireAdminAuth, async (req: Request, res: Response): Promise<void> => {
@@ -191,7 +222,7 @@ app.post('/api/admin/action', requireAdminAuth, async (req: Request, res: Respon
     paymentRefNo: req.body.paymentRefNo,
     forceDuplicate: req.body.forceDuplicate,
     adminUser: 'owner',
-  });
+  }, premiumStore);
   res.status(result.status).json(result.body);
 });
 
@@ -202,7 +233,7 @@ app.post('/api/admin/send-email', requireAdminAuth, async (req: Request, res: Re
     orderId: req.body.orderId,
     email: req.body.email,
     adminUser: 'owner',
-  });
+  }, premiumStore);
   res.status(result.status).json(result.body);
 });
 

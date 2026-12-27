@@ -1,3 +1,5 @@
+import { NetlifyPremiumAssetStore } from '../../server-lib/premium-store-blobs.ts';
+const premiumStore = new NetlifyPremiumAssetStore();
 import type { Config, Context } from '@netlify/functions';
 import { NetlifyBlobsOrderStore } from '../../server-lib/order-store-blobs.ts';
 import { processStripeCheckout } from '../../server-lib/stripe.ts';
@@ -29,7 +31,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
       userAgent,
     };
 
-    const result = await processStripeCheckout(store, siteUrl, body, metaInfo);
+    const result = await processStripeCheckout(store, siteUrl, body, metaInfo, premiumStore);
 
     return new Response(JSON.stringify(result.body), {
       status: result.status,

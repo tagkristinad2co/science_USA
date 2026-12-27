@@ -1,5 +1,7 @@
+import { isPack, type Pack } from '../shared/pricing.ts';
+
 export interface ValidatedCheckoutInput {
-  pack: '100' | '200';
+  pack: Pack;
   name: string;
   email: string;
   phone: string;
@@ -12,7 +14,8 @@ export function validateCheckoutInput(
     return { ok: false, error: 'Invalid request body.' };
   }
 
-  const selectedPack: '100' | '200' = data.pack === '200' ? '200' : '100';
+  if (!isPack(data.pack)) return { ok: false, error: 'Please select a valid product pack.' };
+  const selectedPack = data.pack;
   const cleanName = typeof data.name === 'string' ? data.name.trim() : '';
   const cleanEmail = typeof data.email === 'string' ? data.email.trim() : '';
   const cleanPhone =

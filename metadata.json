@@ -1,6 +1,6 @@
 {
   "name": "Science Made Visual",
-  "description": "100 colorful illustrated science study sheets covering biology, chemistry, physics, and Earth science. Printable digital resource.",
+  "description": "Seven-subject revision workbooks and illustrated science sheets. Printable digital resources.",
   "permissions": [],
   "capabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { isValidEmail } from '../config';
 import { trackInitiateCheckout, trackAddPaymentInfo, getMetaCookies } from '../utils/metaPixel';
-import { calculatePrice } from '../../shared/pricing';
+import { calculatePrice, getProduct, type Pack } from '../../shared/pricing';
 
 interface CheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
-  pack: '100' | '200';
+  pack: Pack;
   displayPrice: string;
 }
 
@@ -107,7 +107,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   };
 
-  const packTitle = pack === '200' ? '200 sheets' : '100 sheets';
+  const packTitle = getProduct(pack).title;
 
   return (
     <div
@@ -179,7 +179,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {packTitle} · {displayPrice}
           </h2>
           <p style={{ fontSize: '13px', color: '#65728d', margin: 0 }}>
-            Printable PDF files delivered digitally after payment confirmation.
+            {pack === 'ultimate' ? 'Includes the seven-subject revision ZIP and the 200-sheet collection. Both download links appear after payment is confirmed.' : 'Printable PDF files delivered digitally after payment confirmation.'}
           </p>
         </div>
 
@@ -266,7 +266,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               }}
             />
             <div style={{ fontSize: '11px', color: '#65728d', marginTop: '4px' }}>
-              Your download link and invoice are sent here.
+              Your confirmation and download link(s) are sent here.
             </div>
           </div>
 

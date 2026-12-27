@@ -7,7 +7,7 @@ interface NavbarProps {
   allowsCards?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onScrollTo, countdown, allowsCards: _allowsCards = false }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onScrollTo, countdown: _countdown, allowsCards: _allowsCards = false }) => {
   return (
     <>
       <a className="skip" href="#main">
@@ -16,15 +16,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onScrollTo, countdown, allowsCar
 
       {/* 1. Top bar */}
       <div className="top-bar">
-        {countdown.isFounding ? (
-          <>
-            🚀 Founding price ends in <b>{countdown.formattedTime}</b> · {countdown.endDateText}
-          </>
-        ) : (
-          <>
-            Instant PDF download · U.S. dollar pricing · Secure checkout by Stripe
-          </>
-        )}
+        Digital PDF packs · U.S. dollar pricing · Secure checkout by Stripe
       </div>
 
       <header>
@@ -46,7 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onScrollTo, countdown, allowsCar
               className="nav-link-btn"
               onClick={() => onScrollTo('inside')}
             >
-              What's inside
+              What's included
             </button>
             <button
               type="button"
@@ -61,7 +53,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onScrollTo, countdown, allowsCar
               style={{ minHeight: '44px', padding: '10px 18px', fontSize: '13px' }}
               onClick={() => onScrollTo('pricing')}
             >
-              Get the sheets →
+              Choose your pack →
             </button>
           </div>
         </div>

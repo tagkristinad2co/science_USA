@@ -72,7 +72,7 @@ export const SecurityPolicyPage: React.FC<SecurityPolicyPageProps> = ({ onNaviga
         <p>
           <strong>5. What we store.</strong> For each order we store: order number, pack, amount, your name, email address
           and payment status, Stripe session, payment reference, and the order date. Our hosting provider stores these details.
-          If you buy, your first name and the first letter of your second name may appear in a 'recent purchase' notification on our website for up to 14 days (for example, 'Alex R. bought the 200-sheet pack'). We never show your full name, email or phone. Email <PolicyValue value={business.email} isEmail /> if you'd like yours hidden.
+          Recent-purchase notifications showing partial customer names are disabled on this storefront. We do not display buyers' full names, email addresses or phone numbers publicly.
           We use the Meta Pixel and Meta Conversions API to measure our Facebook and Instagram ads. This shares information such as pages viewed, purchase events and hashed (encrypted) contact details with Meta Platforms. Meta uses it under its own Data Policy. You can manage ad preferences in your Facebook settings.
         </p>
       </section>

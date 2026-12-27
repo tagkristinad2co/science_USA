@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { trackPurchase } from '../utils/metaPixel';
-import { calculatePrice } from '../../shared/pricing';
+import { getOrderAccess } from '../utils/orderAccess';
+import { getProduct, type Pack } from '../../shared/pricing';
 
 interface ThankYouPageProps {
   onBackToHome: () => void;
@@ -9,7 +9,10 @@ interface ThankYouPageProps {
 interface OrderStatusResponse {
   status: 'paid' | 'pending' | 'failed';
   orderId?: string;
-  pack?: '100' | '200';
+  pack?: Pack;
+  downloadLinks?: { label: string; url: string }[];
+  downloadUnavailable?: boolean;
+  emailSent?: boolean;
   amount?: number;
   currency?: 'usd' | 'myr';
   downloadUrl?: string;
@@ -24,10 +27,8 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({ onBackToHome }) => {
   const [timedOut, setTimedOut] = useState(false);
   const [secondsWaited, setSecondsWaited] = useState(0);
 
-  // Extract order_id and session_id from URL
-  const query = new URLSearchParams(window.location.search);
-  const orderId = query.get('order_id') || query.get('orderId') || '';
-  const sessionId = query.get('session_id') || query.get('sessionId') || '';
+  // Identifiers were removed from the URL before Meta initialization.
+  const { orderId, sessionId } = getOrderAccess();
 
   useEffect(() => {
     let intervalId: any = null;
@@ -46,6 +47,12 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({ onBackToHome }) => {
         );
         const data: OrderStatusResponse = await res.json();
 
+        if (!res.ok) {
+          setOrderData({ status: 'failed', error: data.error || 'Order not found.' });
+          setLoading(false);
+          if (intervalId) clearInterval(intervalId);
+          return;
+        }
         setOrderData(data);
 
         if (data.status === 'paid' || data.status === 'failed') {
@@ -79,18 +86,9 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({ onBackToHome }) => {
     };
   }, [orderId, sessionId]);
 
-  // Fire Purchase event once when confirmed paid
-  useEffect(() => {
-    if (orderData?.status === 'paid' && orderData.orderId && orderData.pack) {
-      const amount =
-        typeof orderData.amount === 'number'
-          ? orderData.amount / 100
-          : calculatePrice(orderData.pack).amountCents / 100;
-      trackPurchase(orderData.orderId, orderData.pack, amount, orderData.currency === 'myr' ? 'MYR' : 'USD');
-    }
-  }, [orderData]);
-
+  // Purchase is sent by the verified paid-order server path (CAPI), not private browser pages.
   const downloadLink = orderData?.downloadLink || orderData?.downloadUrl;
+  const downloadLinks = orderData?.downloadLinks ?? (downloadLink ? [{ label: 'Download your science sheets (PDF)', url: downloadLink }] : []);
 
   return (
     <main id="main" className="section alt" style={{ minHeight: '75vh', display: 'flex', alignItems: 'center' }}>
@@ -135,35 +133,31 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({ onBackToHome }) => {
                   marginBottom: '20px',
                 }}
               >
-                {orderData.pack === '200' ? '200 Illustrated Science Sheets' : '100 Illustrated Science Sheets'}
+                {orderData.pack ? getProduct(orderData.pack).title : 'Science Made Visual'}
               </div>
 
               <p style={{ color: '#5a667f', fontSize: '15px', lineHeight: 1.6, marginBottom: '28px' }}>
-                Your order is confirmed! Click the button below to download your complete printable PDF collection.
+                Your order is confirmed! Use the download button(s) below to access the files included in your purchase.
               </p>
 
-              {downloadLink && (
-                <a
-                  href={downloadLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-lime"
-                  style={{
-                    display: 'inline-flex',
-                    width: '100%',
-                    maxWidth: '440px',
-                    textDecoration: 'none',
-                    margin: '0 auto',
-                  }}
-                >
-                  DOWNLOAD YOUR SHEETS →
-                </a>
+              <div style={{ display: 'grid', gap: '12px', justifyItems: 'center' }}>
+                {downloadLinks.map(resource => (
+                  <button key={resource.label} type="button"
+                    onClick={() => window.open(resource.url, '_blank', 'noopener,noreferrer')}
+                    className="btn-lime" style={{ display: 'inline-flex', width: '100%', maxWidth: '440px', textDecoration: 'none' }}>
+                    {resource.label} →
+                  </button>
+                ))}
+              </div>
+              {downloadLinks.length === 0 && (
+                <p role="alert" style={{ color: '#991b1b' }}>
+                  Payment is confirmed, but the files are temporarily unavailable. Contact support.mathceria@gmail.com with your order number ({orderId}).
+                </p>
               )}
-
               <p style={{ fontSize: '13px', color: '#65728d', marginTop: '24px', lineHeight: 1.6 }}>
-                We've also emailed this link to{' '}
-                <strong style={{ color: 'var(--navy)' }}>{orderData.email || 'your email'}</strong>.
-                Save it so you can download again anytime.
+                {orderData.emailSent
+                  ? 'We have also sent a confirmation email with your download link(s).'
+                  : 'Your confirmation email may take a little longer to arrive. Keep this private order page for access.'}
               </p>
 
               <div style={{ marginTop: '28px', borderTop: '1px solid #edf1f7', paddingTop: '20px' }}>
@@ -222,7 +216,7 @@ export const ThankYouPage: React.FC<ThankYouPageProps> = ({ onBackToHome }) => {
               <div style={{ fontSize: '42px', marginBottom: '14px' }}>❌</div>
               <h2>Payment wasn't completed.</h2>
               <p style={{ color: '#5a667f', fontSize: '15px', lineHeight: 1.6, marginBottom: '24px' }}>
-                The transaction was cancelled or unsuccessful. No charge was completed.
+                {orderData.error ? 'We could not retrieve this order. Check your private order link or contact support with your order number.' : 'The transaction was cancelled or unsuccessful. No charge was completed.'}
               </p>
               <button
                 type="button"

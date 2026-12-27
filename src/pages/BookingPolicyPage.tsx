@@ -36,8 +36,8 @@ export const BookingPolicyPage: React.FC<BookingPolicyPageProps> = ({ onNavigate
     >
       <section id="section-1" style={{ scrollMarginTop: '80px' }}>
         <p>
-          <strong>1. How to place an order.</strong> Choose the 100-sheet pack, and tick the optional upgrade if you want
-          200 sheets. Click the buy button, enter your full name and email address, then click Pay.
+          <strong>1. How to place an order.</strong> Choose the 100-sheet pack, 200-sheet pack or Ultimate Science Bundle when available.
+          Click the buy button, enter your full name and email address, then click Pay.
           You are taken to Stripe's secure checkout page to complete payment.
         </p>
       </section>
@@ -77,8 +77,8 @@ export const BookingPolicyPage: React.FC<BookingPolicyPageProps> = ({ onNavigate
           <strong>6. Delivery of your sheets.</strong>
         </p>
         <ul style={{ paddingLeft: '24px', margin: '12px 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <li>After a successful payment, you are returned to our thank-you page, which shows a "Download your sheets" button.</li>
-          <li>Our system also emails your confirmation and download link to the address you entered, and Stripe emails a payment receipt.</li>
+          <li>After a successful payment, you are returned to our thank-you page, which shows the download button(s) for the pack once payment is confirmed.</li>
+          <li>Our system also emails your confirmation and download link(s) to the address you entered, and Stripe emails a payment receipt.</li>
           <li>Most online payments are confirmed within seconds. Some payments take longer, and the thank-you page will keep checking for a few minutes.</li>
           <li>
             If you have not received your link within 24 hours of a successful payment, contact{' '}
@@ -97,7 +97,7 @@ export const BookingPolicyPage: React.FC<BookingPolicyPageProps> = ({ onNavigate
       <section id="section-8" style={{ scrollMarginTop: '80px' }}>
         <p>
           <strong>8. Changes and upgrades.</strong> Orders cannot be changed after payment. If you bought the 100-sheet pack
-          and want the extra 100 sheets, contact us and we will tell you the current upgrade option.
+          and want a larger collection, contact us about available options.
         </p>
       </section>
 

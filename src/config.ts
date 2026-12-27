@@ -69,7 +69,7 @@ export const config: SMVConfig = {
     pixelId: "1663255244980495",
   },
   socialProof: {
-    enabled: true,
+    enabled: false,
     startFrom: "2026-10-23T00:00:00+08:00", // ignore orders paid before this (e.g. my test purchases). I'll update it after testing.
     maxAgeDays: 14,              // only show sales from the last 14 days
     minSalesToShow: 1,

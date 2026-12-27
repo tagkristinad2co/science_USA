@@ -99,7 +99,7 @@ export const getFaqItems = (
     {
       question: 'How do I receive the sheets?',
       answer:
-        "Right after payment confirmation you'll see your download link on the thank-you page, and it's also sent to your email. Save the link so you can download again.",
+        "Once payment is confirmed, your thank-you page shows the link(s) for your pack. A confirmation email with the link(s) is also sent. The Ultimate bundle has two downloads: the 200-sheet collection and the revision ZIP.",
     },
     {
       question: 'Which payment methods can I use?',
@@ -108,11 +108,19 @@ export const getFaqItems = (
     {
       question: 'What age or grade level is this for?',
       answer:
-        'It is ideally suited for upper elementary and middle school students (approx. grades 4–8). You can check the preview pages to see the exact level and depth of each topic.',
+        'The illustrated sheets are suited for upper elementary and middle school students (approx. grades 4–8). The Ultimate bundle’s structured revision workbooks target Grades 6–8. You can check the preview pages to see the exact level and depth of each topic.',
     },
     {
       question: 'Does this follow the U.S. school curriculum?',
-      answer: "These illustrated study sheets are designed as a supplemental visual study resource for upper elementary and middle school students. They cover core science topics but are not an official school curriculum or a certified standards-aligned product.",
+      answer: "The illustrated sheets and revision workbooks are designed as supplemental study resources. The revision workbooks target Grades 6–8. They cover core science topics but are not an official school curriculum or a certified standards-aligned product.",
+    },
+    {
+      question: 'What comes with the Ultimate Science Bundle?',
+      answer: 'It combines the existing 200 illustrated sheets with seven complete revision workbooks (560 student revision pages across 70 topic units), 70 separate parent answer-key pages, a 6-page master index and a 14-page study planner. The revision ZIP contains 664 PDF pages including covers and contents. The two smaller sheet packs do not include revision workbooks.',
+    },
+    {
+      question: 'Can I try the workbooks before purchase?',
+      answer: 'Yes. Download the free revision sampler ZIP above to see actual student pages and a separate parent answer key.',
     },
     {
       question: 'Can I share it with my classroom?',

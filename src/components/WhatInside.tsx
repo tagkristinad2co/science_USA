@@ -36,10 +36,10 @@ export const WhatInside: React.FC<WhatInsideProps> = ({
   ];
 
   return (
-    <section className="section" id="inside">
+    <section className="section" id="sheets">
       <div className="wide-shell center">
         <div className="ebook-shell" style={{ padding: 0 }}>
-          <h2>What's inside the pack</h2>
+          <h2>Preview the original illustrated study sheets</h2>
           <div className="areas-grid">
             {subjects.map((s) => (
               <div key={s.title} className="area-card">
@@ -96,7 +96,7 @@ export const WhatInside: React.FC<WhatInsideProps> = ({
             onClick={onScrollToPricing}
             style={{ maxWidth: '440px', width: '100%' }}
           >
-            GET ALL 100 SHEETS — {price100} →
+            CHOOSE A SHEET PACK FROM — {price100} →
           </button>
         </div>
       </div>

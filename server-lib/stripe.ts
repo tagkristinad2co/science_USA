@@ -1,11 +1,12 @@
 import Stripe from 'stripe';
 import type { Order, OrderStore } from './types.ts';
 import { getEnv } from './env.ts';
-import { calculatePrice } from '../shared/pricing.ts';
+import { calculatePrice, getProduct } from '../shared/pricing.ts';
 import { validateCheckoutInput, generateOrderId } from './validation.ts';
-import { getDownloadLink } from './downloads.ts';
+import { getDownloadResources, getDownloadLink, isUltimateAvailable } from './downloads.ts';
 import { sendTelegramAlert, sendOrderApprovedEmail, escapeTelegramHtml } from './notifications.ts';
 import { sendMetaCapiPurchase } from './meta-capi.ts';
+import type { PremiumAssetStore } from './premium.ts';
 import { config } from '../src/config.ts';
 
 let stripeClient: Stripe | null = null;
@@ -25,7 +26,8 @@ export async function processStripeCheckout(
   store: OrderStore,
   siteUrl: string,
   body: any,
-  metaInfo?: { clientIp?: string; userAgent?: string; fbp?: string; fbc?: string }
+  metaInfo?: { clientIp?: string; userAgent?: string; fbp?: string; fbc?: string },
+  premiumStore?: PremiumAssetStore
 ): Promise<{ status: number; body: any }> {
   const validation = validateCheckoutInput(body);
   if (!validation.ok) {
@@ -35,12 +37,12 @@ export async function processStripeCheckout(
   const { pack, name, email, phone } = validation.value;
 
   // 1. Refuse if download link is missing
-  const downloadLink = getDownloadLink(pack);
+  const downloadLink = pack === 'ultimate' ? await isUltimateAvailable(premiumStore, true) : getDownloadLink(pack);
   if (!downloadLink) {
     console.error(`[Checkout Refused] Download link missing for pack ${pack}`);
     return {
-      status: 500,
-      body: { error: 'Product file is currently unavailable. Please contact support.' },
+      status: 503,
+      body: { error: 'This pack is not available for purchase yet. Please contact support.' },
     };
   }
 
@@ -87,10 +89,7 @@ export async function processStripeCheckout(
   // 4. Create Stripe Checkout Session
   try {
     const stripe = getStripeClient();
-    const productName =
-      pack === '100'
-        ? 'Science Made Visual — 100 Science Sheets'
-        : 'Science Made Visual — 200 Science Sheets';
+    const productName = 'Science Made Visual — ' + getProduct(pack).title;
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -111,11 +110,14 @@ export async function processStripeCheckout(
       metadata: {
         orderId,
         pack,
+        content_id: getProduct(pack).contentId,
       },
       client_reference_id: orderId,
       payment_intent_data: {
         metadata: {
           orderId,
+          pack,
+          content_id: getProduct(pack).contentId,
         },
       },
       allowed_payment_method_types: ['card'],
@@ -147,6 +149,15 @@ export async function processStripeCheckout(
   }
 }
 
+// Browser Purchase is intentionally omitted on private pages. Retry recent unsent CAPI
+// on a verified Stripe replay or a customer's authenticated status refresh, without replaying old sales.
+async function retryRecentPaidCapi(store: OrderStore, order: Order, siteUrl: string) {
+  const age=order.paidAt ? Date.now()-new Date(order.paidAt).getTime() : Infinity;
+  if (order.status==='paid' && order.method==='stripe' && order.capiRetryEligible===true && !order.capiSentAt && age>=0 && age<24*60*60*1000) {
+    await sendMetaCapiPurchase(store,order,siteUrl);
+  }
+}
+
 /**
  * Common helper to mark a Stripe order as paid with all strict security rules.
  */
@@ -154,7 +165,8 @@ export async function applyStripePaid(
   store: OrderStore,
   order: Order,
   session: Stripe.Checkout.Session,
-  siteUrl: string
+  siteUrl: string,
+  premiumStore?: PremiumAssetStore
 ): Promise<boolean> {
   // Security Checks:
   // 1. Order method must be stripe (never mark manual orders paid via Stripe)
@@ -186,8 +198,19 @@ export async function applyStripePaid(
     return false;
   }
 
+  // Metadata must not conflict. Existing paid sessions may predate extra metadata fields.
+  if (session.payment_status !== 'paid' ||
+      (session.metadata?.orderId && session.metadata.orderId !== order.orderId) ||
+      (session.metadata?.pack && session.metadata.pack !== order.pack) ||
+      (session.client_reference_id && session.client_reference_id !== order.orderId) ||
+      (order.pack === 'ultimate' && session.metadata?.pack !== 'ultimate')) {
+    console.error('[Stripe Validation Error] Payment status or metadata does not match order.');
+    return false;
+  }
+
   // Idempotency: if already paid, do nothing
   if (order.status === 'paid') {
+    await retryRecentPaidCapi(store, order, siteUrl);
     return true;
   }
 
@@ -201,17 +224,18 @@ export async function applyStripePaid(
     status: 'paid',
     paidAt: now,
     stripePaymentIntentId: paymentIntentId,
+    capiRetryEligible: true,
   });
 
   console.log(`[Stripe Paid Confirmed] Order ${order.orderId} marked as PAID.`);
 
   // Send download email only once
-  if (!order.emailSentAt) {
+  if (!order.emailSentAt && (order.pack !== 'ultimate' || await isUltimateAvailable(premiumStore, true))) {
     const downloadUrl = getDownloadLink(order.pack) || '';
     const orderPageUrl = `${siteUrl}/thank-you?order_id=${order.orderId}&session_id=${session.id}`;
 
     try {
-      await sendOrderApprovedEmail({
+      const sent = await sendOrderApprovedEmail({
         customerEmail: order.email,
         customerName: order.name,
         orderId: order.orderId,
@@ -221,7 +245,7 @@ export async function applyStripePaid(
         replyTo: config.business?.email || 'support.mathceria@gmail.com',
       });
 
-      await store.update(order.orderId, {
+      if (sent) await store.update(order.orderId, {
         emailSentAt: now,
         emailSentCount: 1,
         emailLastSentTo: order.email,
@@ -235,10 +259,10 @@ export async function applyStripePaid(
   const displayAmount = (order.amount / 100).toFixed(2);
   try {
     const safeOrderId = escapeTelegramHtml(order.orderId);
-    const safePack = escapeTelegramHtml(order.pack);
+    const safePack = escapeTelegramHtml(getProduct(order.pack).title);
     const safeName = escapeTelegramHtml(order.name);
     await sendTelegramAlert(
-      `💳 Stripe sale: <b>${safeOrderId}</b> · ${safePack} sheets · ${(order.currency ?? 'myr').toUpperCase()} ${displayAmount} · ${safeName}`
+      `💳 Stripe sale: <b>${safeOrderId}</b> · ${safePack} · ${(order.currency ?? 'myr').toUpperCase()} ${displayAmount} · ${safeName}`
     );
   } catch (tgErr) {
     console.warn('[Stripe Telegram Alert Error]', tgErr);
@@ -260,7 +284,8 @@ export async function processStripeWebhook(
   store: OrderStore,
   rawBody: string,
   signatureHeader: string | null | undefined,
-  siteUrl: string
+  siteUrl: string,
+  premiumStore?: PremiumAssetStore
 ): Promise<{ status: number; body: any }> {
   const webhookSecret = getEnv('STRIPE_WEBHOOK_SECRET');
   if (!webhookSecret) {
@@ -301,7 +326,7 @@ export async function processStripeWebhook(
         }
 
         if (session.payment_status === 'paid') {
-          await applyStripePaid(store, order, session, siteUrl);
+          await applyStripePaid(store, order, session, siteUrl, premiumStore);
         } else {
           console.log(`[Stripe Webhook] Session ${session.id} payment_status is ${session.payment_status}, leaving order pending.`);
         }
@@ -315,7 +340,7 @@ export async function processStripeWebhook(
 
         const order = await store.get(orderId);
         if (order) {
-          await applyStripePaid(store, order, session, siteUrl);
+          await applyStripePaid(store, order, session, siteUrl, premiumStore);
         }
         break;
       }
@@ -346,75 +371,58 @@ export async function processStripeWebhook(
   }
 }
 
+async function orderStatusBody(order: Order, siteUrl: string, premiumStore?: PremiumAssetStore) {
+  const ready = order.pack !== 'ultimate' || (order.status === 'paid' && await isUltimateAvailable(premiumStore));
+  const links = order.status === 'paid' && ready ? getDownloadResources(order.pack, order.orderId, siteUrl) : null;
+  return {
+    status: order.status,
+    orderId: order.orderId,
+    pack: order.pack,
+    amount: order.amount,
+    currency: order.currency ?? 'myr',
+    paidAt: order.paidAt,
+    emailSent: Boolean(order.emailSentAt),
+    ...(order.status === 'paid' && links ? { downloadLink: links[0].url, downloadLinks: links } : {}),
+    ...(order.status === 'paid' && !links ? { downloadUnavailable: true } : {}),
+  };
+}
+
 export async function processStripeOrderStatus(
   store: OrderStore,
   orderId: string,
   sessionId: string,
-  siteUrl: string
+  siteUrl: string,
+  premiumStore?: PremiumAssetStore
 ): Promise<{ status: number; body: any }> {
   if (!orderId || !sessionId) {
     return { status: 400, body: { error: 'Missing order_id or session_id' } };
   }
 
   const order = await store.get(orderId);
-  if (!order) {
+  if (!order || !order.stripeSessionId || order.stripeSessionId !== sessionId) {
     return { status: 404, body: { error: 'Order not found' } };
   }
 
-  // The session_id must equal the saved stripeSessionId (otherwise 404)
-  if (!order.stripeSessionId || order.stripeSessionId !== sessionId) {
-    return { status: 404, body: { error: 'Order not found' } };
-  }
-
-  // If order is still pending, retrieve session from Stripe and verify
+  // Preserve existing confirmed orders. Never release links after a failed Stripe verification.
   if (order.status === 'pending') {
     try {
       const stripe = getStripeClient();
       const session = await stripe.checkout.sessions.retrieve(sessionId);
-
       if (session.payment_status === 'paid') {
-        await applyStripePaid(store, order, session, siteUrl);
-        // Refresh local order reference
-        const updated = await store.get(orderId);
-        if (updated) {
-          return {
-            status: 200,
-            body: {
-              status: updated.status,
-              orderId: updated.orderId,
-              pack: updated.pack,
-              amount: updated.amount,
-              paidAt: updated.paidAt,
-              downloadLink: getDownloadLink(updated.pack),
-            },
-          };
+        const confirmed = await applyStripePaid(store, order, session, siteUrl, premiumStore);
+        if (confirmed) {
+          const updated = await store.get(orderId);
+          if (updated) return { status: 200, body: await orderStatusBody(updated, siteUrl, premiumStore) };
         }
-      } else if (session.status === 'expired') {
+      } else if (session.id === order.stripeSessionId && session.status === 'expired') {
         await store.update(orderId, { status: 'failed' });
-        return {
-          status: 200,
-          body: {
-            status: 'failed',
-            orderId: order.orderId,
-            pack: order.pack,
-          },
-        };
+        return { status: 200, body: await orderStatusBody({ ...order, status: 'failed' }, siteUrl, premiumStore) };
       }
     } catch (err) {
       console.error('[Order Status Check Stripe Retrieve Failed]', err);
     }
   }
 
-  return {
-    status: 200,
-    body: {
-      status: order.status,
-      orderId: order.orderId,
-      pack: order.pack,
-      amount: order.amount,
-      currency: order.currency ?? 'myr',
-      paidAt: order.paidAt,
-      downloadLink: order.status === 'paid' ? getDownloadLink(order.pack) : undefined,
-    },
-  };
+  if (order.status === 'paid') await retryRecentPaidCapi(store,order,siteUrl);
+  return { status: 200, body: await orderStatusBody(order, siteUrl, premiumStore) };
 }

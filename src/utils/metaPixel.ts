@@ -1,3 +1,4 @@
+import { getProduct, type Pack } from '../../shared/pricing';
 import { config } from '../config';
 
 declare global {
@@ -56,7 +57,7 @@ export function initMetaPixel(): void {
   if (typeof window === 'undefined') return;
 
   // Never load on /admin
-  if (window.location.pathname.startsWith('/admin')) {
+  if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/thank-you')) {
     return;
   }
 
@@ -102,7 +103,7 @@ export function initMetaPixel(): void {
     })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
 
     safeFbq('init', pixelId);
-    safeFbq('track', 'PageView');
+    if (!window.location.pathname.startsWith('/thank-you')) safeFbq('track', 'PageView');
     lastTrackedUrl = window.location.href;
   }
 }
@@ -112,7 +113,7 @@ export function initMetaPixel(): void {
  */
 export function trackPageView(): void {
   if (typeof window === 'undefined') return;
-  if (window.location.pathname.startsWith('/admin')) return;
+  if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/thank-you')) return;
 
   const pixelId = config.meta?.pixelId?.trim();
   if (!pixelId) return;
@@ -127,7 +128,7 @@ export function trackPageView(): void {
 /**
  * ViewContent: once per visit when the sales page loads
  */
-export function trackViewContent(price100: number): void {
+export function trackViewContent(pack: Pack, value: number): void {
   if (typeof window === 'undefined') return;
   const pixelId = config.meta?.pixelId?.trim();
   if (!pixelId) return;
@@ -139,10 +140,10 @@ export function trackViewContent(price100: number): void {
   } catch {}
 
   safeFbq('track', 'ViewContent', {
-    content_name: 'Science Made Visual 100 Sheets',
-    content_ids: ['smv-100'],
+    content_name: getProduct(pack).title,
+    content_ids: [getProduct(pack).contentId],
     content_type: 'product',
-    value: price100,
+    value,
     currency: 'USD',
   });
 }
@@ -150,10 +151,13 @@ export function trackViewContent(price100: number): void {
 /**
  * AddToCart: when the visitor selects a pack (100 or 200) with correct pack and value
  */
-export function trackAddToCart(pack: '100' | '200', value: number): void {
+export function trackAddToCart(pack: Pack, value: number): void {
   if (typeof window === 'undefined') return;
   const pixelId = config.meta?.pixelId?.trim();
   if (!pixelId) return;
+  // A fast click before React's initialization effect must not permanently mark a lost event.
+  if (!window.fbq) initMetaPixel();
+  if (!window.fbq) return;
 
   const storageKey = `smv_pixel_add_to_cart_${pack}`;
   try {
@@ -163,7 +167,7 @@ export function trackAddToCart(pack: '100' | '200', value: number): void {
   } catch {}
 
   safeFbq('track', 'AddToCart', {
-    content_ids: [`smv-${pack}`],
+    content_ids: [getProduct(pack).contentId],
     value,
     currency: 'USD',
   });
@@ -172,13 +176,13 @@ export function trackAddToCart(pack: '100' | '200', value: number): void {
 /**
  * InitiateCheckout: when the checkout modal opens
  */
-export function trackInitiateCheckout(pack: '100' | '200', value: number): void {
+export function trackInitiateCheckout(pack: Pack, value: number): void {
   if (typeof window === 'undefined') return;
   const pixelId = config.meta?.pixelId?.trim();
   if (!pixelId) return;
 
   safeFbq('track', 'InitiateCheckout', {
-    content_ids: [`smv-${pack}`],
+    content_ids: [getProduct(pack).contentId],
     value,
     currency: 'USD',
     num_items: 1,
@@ -189,7 +193,7 @@ export function trackInitiateCheckout(pack: '100' | '200', value: number): void 
  * AddPaymentInfo: when the customer clicks PAY NOW (Stripe)
  */
 export function trackAddPaymentInfo(
-  pack: '100' | '200',
+  pack: Pack,
   value: number,
   paymentMethod: 'stripe' | 'manual_qr'
 ): void {
@@ -198,7 +202,7 @@ export function trackAddPaymentInfo(
   if (!pixelId) return;
 
   safeFbq('track', 'AddPaymentInfo', {
-    content_ids: [`smv-${pack}`],
+    content_ids: [getProduct(pack).contentId],
     value,
     currency: 'USD',
     num_items: 1,
@@ -211,7 +215,7 @@ export function trackAddPaymentInfo(
  * De-duplicated with CAPI via { eventID: orderId } as 4th argument.
  * Fire only once per order via localStorage.
  */
-export function trackPurchase(orderId: string, pack: '100' | '200', amount: number, currency: 'USD' | 'MYR' = 'USD'): void {
+export function trackPurchase(orderId: string, pack: Pack, amount: number, currency: 'USD' | 'MYR' = 'USD'): void {
   if (typeof window === 'undefined' || !orderId) return;
   const pixelId = config.meta?.pixelId?.trim();
   if (!pixelId) return;
@@ -232,7 +236,7 @@ export function trackPurchase(orderId: string, pack: '100' | '200', amount: numb
     {
       value: amount,
       currency,
-      content_ids: [`smv-${pack}`],
+      content_ids: [getProduct(pack).contentId],
       content_type: 'product',
       num_items: 1,
     },

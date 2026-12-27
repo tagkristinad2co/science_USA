@@ -1,9 +1,10 @@
+import type { Pack } from '../shared/pricing.ts';
 import type { OrderStore } from './types.ts';
 import { config } from '../src/config.ts';
 
 export interface RecentSaleItem {
   displayName: string;
-  pack: '100' | '200';
+  pack: Pack;
   paidAt: string;
 }
 

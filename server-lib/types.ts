@@ -1,3 +1,5 @@
+import type { Pack } from '../shared/pricing.ts';
+
 export type OrderMethod = 'stripe' | 'manual' | 'fpx';
 
 export type OrderStatus =
@@ -10,7 +12,7 @@ export type OrderStatus =
 
 export interface Order {
   orderId: string;
-  pack: '100' | '200';
+  pack: Pack;
   amount: number;
   currency?: 'usd' | 'myr'; // in cents
   name: string;
@@ -35,6 +37,8 @@ export interface Order {
   clientIp?: string;
   userAgent?: string;
   capiSentAt?: string;
+  capiLastAttemptAt?: string;
+  capiRetryEligible?: boolean;
 
   // Stripe fields
   stripeSessionId?: string;

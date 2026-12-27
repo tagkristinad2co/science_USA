@@ -20,8 +20,7 @@ export const WhoItIsFor: React.FC = () => {
           ))}
         </div>
         <p className="fine" style={{ maxWidth: '480px', margin: '20px auto 0' }}>
-          Broadly suits upper elementary and middle school learners. Browse the preview
-          pages above to see if it suits your child.
+          Illustrated sheet packs broadly suit upper elementary and middle school learners. The revision library is designed for Grades 6–8. Browse the previews to see whether the level suits your learner.
         </p>
       </div>
     </section>
