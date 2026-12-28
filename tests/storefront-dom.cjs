@@ -11,15 +11,15 @@ assert(!js.includes('PREMIUM_DOWNLOAD_SIGNING_SECRET'),'Signing secret configura
 assert(!js.includes('6b1de3a4fe7a3c8cc9e28d2a2a1a8b80b330cb4b535b3ff68d4908b30591fd1c'),'Private asset checksum leaked to public bundle unexpectedly');
 const sleep=(n=100)=>new Promise(r=>setTimeout(r,n));
 const bodyCalls=[];
-function dom(url,mock){
- const d=new JSDOM(html,{url,runScripts:'outside-only',pretendToBeVisual:true});const w=d.window;
+function dom(url,mock,now=Date.parse('2026-12-28T18:00:00Z')){
+ const d=new JSDOM(html,{url,runScripts:'outside-only',pretendToBeVisual:true});const w=d.window;w.Date.now=()=>now;
  w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
  w.fetch=async (u,opt)=>mock(u,opt);
  return d;
 }
 function button(d,text){return [...d.querySelectorAll('button')].find(el=>el.textContent.includes(text));}
 function setInput(w,el,v){const setter=Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,'value').set;setter.call(el,v);el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));}
-async function execute(d){d.window.eval(js);await sleep(350);}
+async function execute(d){d.window.eval(js);await sleep(2000);}
 async function run(){
  const first=dom('https://example.invalid/?fbclid=offline-test',(u,opt)=>{
    if(u==='/api/payment-methods')return {ok:true,json:async()=>({ultimateAvailable:true})};
@@ -27,16 +27,16 @@ async function run(){
    throw new Error('Unexpected route '+u);
  });
  const w=first.window,d=w.document;await execute(first);
- assert(d.querySelector('h1').textContent.includes('Science revision'));assert(d.body.textContent.includes('$59.99'));
+ assert(d.querySelector('h1').textContent.includes('Science revision'));assert(d.body.textContent.includes('$41.99'));assert(d.body.textContent.includes('YEAR-END LAUNCH OFFER'));
  assert(d.querySelector('a[href="/samples/science-revision-free-sampler.zip"]'));
- const price={100:12.99,200:19.99,ultimate:59.99};
+ const price={100:12.99,200:19.99,ultimate:41.99};
  for(const pack of ['100','200','ultimate','100','ultimate']){
    const btn=button(d,pack==='ultimate'?'GET ULTIMATE BUNDLE':'CHOOSE '+pack+' SHEETS');
    assert(btn&&!btn.disabled);btn.click();await sleep();
    const dialog=d.querySelector('[role=dialog]');assert(dialog?.textContent.includes('$'+price[pack]));
    setInput(w,d.querySelector('#checkout-name'),'Offline Tester');setInput(w,d.querySelector('#checkout-email'),'test@example.invalid');
    await sleep();button(d,'CONTINUE TO STRIPE').click();await sleep();
-   assert.equal(bodyCalls.at(-1).pack,pack);assert(bodyCalls.at(-1).fbc.includes('offline-test'));
+   assert.equal(bodyCalls.at(-1).pack,pack);assert.equal(bodyCalls.at(-1).expectedAmountCents,Math.round(price[pack]*100));assert(bodyCalls.at(-1).fbc.includes('offline-test'));
    d.querySelector('[aria-label="Close modal"]').click();await sleep();
  }
  const events=Array.from(w.fbq.queue,x=>Array.from(x));
@@ -48,6 +48,13 @@ async function run(){
  }
  console.log('PASS rendered storefront, all 3 modal prices/payloads and Meta content IDs; repeat AddToCart deduplicated');
  w.close();
+ const expired=dom('https://example.invalid/',u=>({ok:true,json:async()=>({ultimateAvailable:true})}),Date.parse('2027-01-01T05:00:00Z'));
+ await execute(expired);
+ assert(expired.window.document.body.textContent.includes('$59.99'));
+ assert(!expired.window.document.body.textContent.includes('$41.99'));
+ assert(!expired.window.document.querySelector('.year-end-badge'));
+ expired.window.close();
+ console.log('PASS automatic price and sale messaging removal at January 1 00:00 ET');
  const gated=dom('https://example.invalid/',u=>({ok:true,json:async()=>({ultimateAvailable:false})}));
  await execute(gated);assert(button(gated.window.document,'CURRENTLY UNAVAILABLE').disabled);
  assert(!button(gated.window.document,'CHOOSE 100 SHEETS').disabled);assert(!button(gated.window.document,'CHOOSE 200 SHEETS').disabled);
@@ -55,7 +62,7 @@ async function run(){
  const received=[];
  const paid=dom('https://example.invalid/thank-you?order_id=OFFLINE1&session_id=cs_test_OFFLINE',u=>{
   assert(String(u).includes('order_id=OFFLINE1')&&String(u).includes('session_id=cs_test_OFFLINE'));
-  return {ok:true,json:async()=>({status:'paid',orderId:'OFFLINE1',pack:'ultimate',amount:5999,currency:'usd',emailSent:true,downloadLinks:[{label:'Download 200 illustrated science sheets (PDF)',url:'https://old.example.invalid/200'},{label:'Download complete revision library (ZIP)',url:'https://example.invalid/api/premium-download?token=OFFLINE'}]})};
+  return {ok:true,json:async()=>({status:'paid',orderId:'OFFLINE1',pack:'ultimate',amount:4199,currency:'usd',emailSent:true,downloadLinks:[{label:'Download 200 illustrated science sheets (PDF)',url:'https://old.example.invalid/200'},{label:'Download complete revision library (ZIP)',url:'https://example.invalid/api/premium-download?token=OFFLINE'}]})};
  });
  paid.window.open=(u)=>received.push(u);await execute(paid);
  assert.equal(paid.window.location.search,'');assert(!paid.window.fbq,'Private thank-you page must not initialize browser pixel');

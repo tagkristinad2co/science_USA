@@ -406,6 +406,7 @@ export const App: React.FC = () => {
           <StickyBar
             onScrollToPricing={handleScrollToPricing}
             price100={price100}
+            ultimateAvailable={ultimateAvailable}
           />
         </>
       )}

@@ -1,5 +1,6 @@
 // Offline only: real Netlify handlers with in-memory order store and stubbed Stripe / email / CAPI.
 import assert from 'node:assert/strict';
+import { calculatePrice, YEAR_END_STARTS_AT, YEAR_END_ENDS_AT } from '../shared/pricing.ts';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { NetlifyPremiumAssetStore } from '../server-lib/premium-store-blobs.ts';
@@ -33,6 +34,7 @@ const fakeEnv = {
   DOWNLOAD_LINK_100:'https://files.example.invalid/test-100',
   DOWNLOAD_LINK_200:'https://files.example.invalid/test-200',
   PREMIUM_DOWNLOAD_SIGNING_SECRET:'offline_mock_signing_secret_012345678901234567890',
+  ULTIMATE_CHECKOUT_ENABLED:'true',
 };
 for (const [k,v] of Object.entries(fakeEnv)) process.env[k]=v;
 for (const k of ['TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID']) delete process.env[k];
@@ -97,6 +99,26 @@ function noLinks(data:any) {
   assert(!JSON.stringify(data).includes('/api/premium-download'));
 }
 async function run(){
+  const start = Date.parse(YEAR_END_STARTS_AT), end = Date.parse(YEAR_END_ENDS_AT);
+  for(const pack of ['100','200'] as const) {
+    const cents = pack==='100'?1299:1999;
+    for(const t of [start-1,start,end-1,end,end+1]) assert.equal(calculatePrice(pack,t).amountCents,cents);
+  }
+  assert.equal(calculatePrice('ultimate',start-1).amountCents,5999);
+  assert.equal(calculatePrice('ultimate',start).amountCents,4199);
+  assert.equal(calculatePrice('ultimate',end-1).amountCents,4199);
+  assert.equal(calculatePrice('ultimate',end).amountCents,5999);
+  assert.equal(calculatePrice('ultimate',end+1).isYearEndOffer,false);
+  // Stale or tampered displayed amounts must never create a checkout session.
+  const originalNow = Date.now;
+  try {
+    Date.now = () => end;
+    const stale=await call(checkout,'/api/checkout',{...requestBody,pack:'ultimate',expectedAmountCents:4199});
+    assert.equal(stale.status,409);assert.equal(creates.length,0);assert.equal((await store.list()).length,0);
+    Date.now = () => end-1;
+    assert.equal((await call(checkout,'/api/checkout',{...requestBody,pack:'ultimate',expectedAmountCents:5999})).status,409);
+  } finally { Date.now = originalNow; }
+  console.log('PASS year-end UTC boundary, legacy prices, and stale/tampered checkout guard');
   const before=await call(methods,'/api/payment-methods');
   assert.equal(before.data.ultimateAvailable,false); noLinks(before.data);
   const blocked=await call(checkout,'/api/checkout',{...requestBody,pack:'ultimate'});
@@ -129,19 +151,26 @@ async function run(){
   assert.equal((await upload(approvedZip)).status,409);
   assert.equal((await call(checkout,'/api/checkout',{...requestBody,pack:'ultimate'})).status,503);
   assert.equal((await upload(approvedZip,true,true)).status,200);
+  // New sessions require explicit production enablement (fail closed).
+  delete process.env.ULTIMATE_CHECKOUT_ENABLED;
+  assert.equal((await call(methods,'/api/payment-methods')).data.ultimateAvailable,false);
+  assert.equal((await call(checkout,'/api/checkout',{...requestBody,pack:'ultimate'})).status,503);
+  assert.equal(creates.length,0); assert.equal((await store.list()).length,0);
+  process.env.ULTIMATE_CHECKOUT_ENABLED='false';
   const previousLinks=[fakeEnv.DOWNLOAD_LINK_100,fakeEnv.DOWNLOAD_LINK_200];
   const orders:any[]=[];
   for (const pack of ['100','200','ultimate'] as const) {
     if(pack==='ultimate'){
-
+      // Both legacy packs succeeded while the new-ultimate switch was off.
+      process.env.ULTIMATE_CHECKOUT_ENABLED='true';
       delete process.env.DOWNLOAD_LINK_200;
       assert.equal((await call(methods,'/api/payment-methods')).data.ultimateAvailable,false);
       assert.equal((await call(checkout,'/api/checkout',{...requestBody,pack})).status,503);
       process.env.DOWNLOAD_LINK_200=fakeEnv.DOWNLOAD_LINK_200;
       assert.equal((await call(methods,'/api/payment-methods')).data.ultimateAvailable,true);
     }
-    const cents={100:1299,200:1999,ultimate:5999}[pack]; const productId='smv-'+pack;
-    const created=await call(checkout,'/api/checkout',{...requestBody,pack});
+    const cents=calculatePrice(pack).amountCents; const productId='smv-'+pack;
+    const created=await call(checkout,'/api/checkout',{...requestBody,pack,expectedAmountCents:cents});
     assert.equal(created.status,200); noLinks(created.data);
     const args=creates.at(-1);
     assert.equal(args.currency,'usd');assert.equal(args.line_items[0].price_data.unit_amount,cents);
@@ -168,6 +197,14 @@ async function run(){
       assert.equal(denied.data.status,'pending');noLinks(denied.data);
     }
     sessions.set(session.id,good);
+    if(pack==='ultimate') {
+      // Simulate a valid open session that completes AFTER emergency sales pause.
+      process.env.ULTIMATE_CHECKOUT_ENABLED='false';
+      assert.equal((await call(methods,'/api/payment-methods')).data.ultimateAvailable,false);
+      const beforeCreates=creates.length;
+      assert.equal((await call(checkout,'/api/checkout',{...requestBody,pack:'ultimate'})).status,503);
+      assert.equal(creates.length,beforeCreates);
+    }
     const beforeMail=mails.length, beforeCapi=capi.length;
     // Exercise both webhook and Stripe retrieval fallback.
     if(pack==='200') {
@@ -208,6 +245,8 @@ async function run(){
     orders.push({pack,id,sessionId:session.id});
     console.log('PASS pack',pack,cents,'paid links',expected.length,'distinct event ID',id);
   }
+  assert.equal(process.env.ULTIMATE_CHECKOUT_ENABLED,'false');
+  console.log('PASS switch off blocks only NEW Ultimate sessions; already-open paid webhook, signed download, email and legacy checkouts remain functional');
   // Simulated prior failed CAPI send: no immediate duplicate attempt; one recent retry with same ID.
   const recent=orders[0], recentBefore=capi.length;
   await store.update(recent.id,{capiSentAt:undefined,capiLastAttemptAt:new Date().toISOString()});

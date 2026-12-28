@@ -26,7 +26,7 @@ import {
 } from './server-lib/admin-auth.ts';
 import type { OrderStatus } from './server-lib/types.ts';
 import { MemoryPremiumAssetStore, getPremiumAdminInfo, uploadPremiumAsset, servePremiumDownload, PREMIUM_ASSET_MAX } from './server-lib/premium.ts';
-import { isUltimateAvailable } from './server-lib/downloads.ts';
+import { isUltimateCheckoutEnabled } from './server-lib/downloads.ts';
 import { getRecentSales } from './server-lib/recent-sales.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -76,7 +76,7 @@ app.get('/api/payment-methods', async (_req: Request, res: Response) => {
   res.json({
     onlineLabel: 'Credit or debit card via Stripe',
     manualEnabled: false,
-    ultimateAvailable: await isUltimateAvailable(premiumStore),
+    ultimateAvailable: await isUltimateCheckoutEnabled(premiumStore),
   });
 });
 

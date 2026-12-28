@@ -28,12 +28,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setError(null);
-      const val = calculatePrice(pack).amountCents / 100;
+      const val = Number(displayPrice.replace('$',''));
       trackInitiateCheckout(pack, val);
       const timer = setTimeout(() => nameInputRef.current?.focus(), 50);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, pack]);
+  }, [isOpen, pack, displayPrice]);
 
   // 2. Escape key and body scroll lock: independent of onClose reference
   useEffect(() => {
@@ -72,9 +72,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       return;
     }
 
+    // A checkout left open across the deadline must not silently charge a higher amount.
+    const expectedAmountCents = Math.round(Number(displayPrice.replace('$','')) * 100);
+    if (expectedAmountCents !== calculatePrice(pack).amountCents) {
+      setError('The offer price has changed. Close and reopen checkout to confirm the current price.');
+      return;
+    }
     setLoading(true);
 
-    const packPriceNum = calculatePrice(pack).amountCents / 100;
+    const packPriceNum = expectedAmountCents / 100;
     trackAddPaymentInfo(pack, packPriceNum, 'stripe');
 
     const { fbp, fbc } = getMetaCookies();
@@ -85,6 +91,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           pack,
+          expectedAmountCents,
           name: cleanName,
           email: cleanEmail,
           fbp,

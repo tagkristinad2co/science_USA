@@ -1,5 +1,5 @@
 import React from 'react';
-import { calculatePrice } from '../../shared/pricing';
+import { calculatePrice, YEAR_END_END_TEXT } from '../../shared/pricing';
 import { config } from '../config';
 interface HeroProps {
   onScrollToPricing: () => void;
@@ -7,7 +7,8 @@ interface HeroProps {
   ultimateAvailable: boolean;
 }
 export const Hero: React.FC<HeroProps> = ({ onScrollToPricing, onCheckout, ultimateAvailable }) => {
-  const price = calculatePrice('ultimate').formatted;
+  const quote = calculatePrice('ultimate');
+  const price = quote.formatted;
   return (
     <section className="section ultimate-hero">
       <div className="hero-container">
@@ -22,7 +23,9 @@ export const Hero: React.FC<HeroProps> = ({ onScrollToPricing, onCheckout, ultim
               <div><strong>70</strong><span>Topic units</span></div>
               <div><strong>560</strong><span>Revision pages</span></div>
             </div>
+            {quote.isYearEndOffer && <div className="year-end-badge">YEAR-END LAUNCH OFFER · 30% LESS</div>}
             <div className="ultimate-hero-price"><strong>{price}</strong><span>USD · One-time payment</span></div>
+            {quote.isYearEndOffer && <p className="year-end-detail">30% below the price of $59.99 from January 1. Offer ends {YEAR_END_END_TEXT}.</p>}
             <p className="ultimate-inclusions">Includes 70 parent answer-key pages, master index and printable study planner, plus the 200-sheet collection.</p>
             <div className="ultimate-hero-actions">
               <button type="button" className="btn-lime" onClick={ultimateAvailable ? onCheckout : onScrollToPricing}>

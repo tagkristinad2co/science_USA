@@ -17,12 +17,14 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
   ultimateAvailable,
   allowsCards: _allowsCards = false,
 }) => {
+  const offer = calculatePrice('ultimate');
   return (
     <section className="section navy">
       <div className="ebook-shell center">
         <h2>Make science easier to see.</h2>
         <div style={{ fontSize: '18px', fontWeight: 700, color: '#e1e9f5', margin: '14px 0 20px' }}>
-          {ultimateAvailable ? 'Ultimate Science Bundle · '+calculatePrice('ultimate').formatted : 'Illustrated sheet packs from '+price100} · one-time
+          {ultimateAvailable ? 'Ultimate Science Bundle · '+offer.formatted : 'Illustrated sheet packs from '+price100} · one-time
+          {ultimateAvailable && offer.isYearEndOffer && <div style={{fontSize:'14px',marginTop:'8px'}}>Year-end launch offer · Through December 31, 11:59 PM ET</div>}
         </div>
         <div>
           <button

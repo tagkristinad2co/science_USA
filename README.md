@@ -9,7 +9,7 @@ This is a separate review copy. It does not modify the live project. Deploy thro
 | --- | ---: | --- | --- |
 | `100` / `smv-100` | $12.99 | Existing 100 illustrated science sheets | Existing 100 link |
 | `200` / `smv-200` | $19.99 | Existing 200 illustrated science sheets | Existing 200 link |
-| `ultimate` / `smv-ultimate` | $59.99 | Existing 200-sheet collection plus seven revision workbooks, 560 student revision pages, 70 topic units, 70 parent key pages, 6-page index and 14-page planner (664 PDF pages in revision ZIP, including covers and contents) | Two separate links |
+| `ultimate` / `smv-ultimate` | $41.99 through Dec 31, 2026 11:59 PM ET; $59.99 from Jan 1, 2027 | Existing 200-sheet collection plus seven revision workbooks, 560 student revision pages, 70 topic units, 70 parent key pages, 6-page index and 14-page planner (664 PDF pages in revision ZIP, including covers and contents) | Two separate links |
 
 `shared/pricing.ts` is the authoritative SKU list, amounts, titles and content IDs. No countdown, fictitious markdown or future price is displayed. The existing two sheet prices are unchanged. Purchase is one-time, no recurring charge.
 
@@ -17,8 +17,9 @@ This is a separate review copy. It does not modify the live project. Deploy thro
 
 Keep the currently working existing values. Do **not** copy secrets into AI Studio code, a Git repository, `public/`, Vite variables or the browser.
 
-**One new required variable for the Ultimate bundle:**
+**Two new production-only Functions settings for the Ultimate bundle:**
 - `PREMIUM_DOWNLOAD_SIGNING_SECRET`: generate a distinct strong random secret of at least 32 characters; e.g. use a secure password manager or `openssl rand -hex 32`. Must differ from `ADMIN_SESSION_SECRET`. Add at Netlify Functions runtime only. Keep stable so buyer email links keep working; rotating it invalidates previously sent download links and requires resending.
+- `ULTIMATE_CHECKOUT_ENABLED`: default missing/false, blocks ONLY new Ultimate checkout sessions. Set `true` after the private asset is uploaded and verified, with a production redeploy; legacy tier sessions, already-open Ultimate sessions, paid-order status, verified webhook and signed downloads/email continue regardless of this toggle. In an emergency, set `false` and redeploy this compatible release; keep the signing secret and private asset intact. Do not roll back to code that predates paid download support once a customer has bought the Ultimate bundle.
 - The approved revision ZIP itself is uploaded via the authenticated owner interface at `/admin`. Do not paste a paid Drive URL or use `PREMIUM_REVISION_DOWNLOAD_URL`; that variable is not used in this protected design.
 
 Existing variable names remain:
@@ -29,7 +30,7 @@ Existing variable names remain:
 - Existing Meta dataset `META_PIXEL_ID` (1663255244980495), `META_CAPI_ACCESS_TOKEN`; `META_TEST_EVENT_CODE` only for test events.
 - Optional existing Telegram configuration if already in use.
 
-The availability endpoint returns only an Ultimate availability boolean, never actual download URLs. An existing HTTPS 200-sheet link, configured signing secret and approved private ZIP metadata are required for availability; checkout independently reads and verifies the ZIP's real size, magic bytes and SHA-256 before creating a Stripe order. Legacy packs remain independently usable. Paid order status requires the matching Stripe session ID. No links are returned for pending, failed, wrong-session or rejected validation. Ultimate paid pages and both admin/automatic email paths expose the old 200-sheet link and a separately signed protected server download link.
+The availability endpoint returns only an Ultimate availability boolean, never actual download URLs. Explicit Ultimate checkout enablement, an existing HTTPS 200-sheet link, configured signing secret and approved private ZIP metadata are required for new-purchase availability; checkout independently reads and verifies the ZIP's real size, magic bytes and SHA-256 before creating a Stripe order. Legacy packs remain independently usable. Paid order status requires the matching Stripe session ID. No links are returned for pending, failed, wrong-session or rejected validation. Ultimate paid pages and both admin/automatic email paths expose the old 200-sheet link and a separately signed protected server download link.
 
 **Private asset upload:** owner signs in at `/admin`; select the approved 1,559,127-byte ZIP, SHA-256 `6b1de3a4fe7a3c8cc9e28d2a2a1a8b80b330cb4b535b3ff68d4908b30591fd1c` in the private asset panel. Upload checks admin cookie, same-origin request, content type, 5 MB maximum, exact size, ZIP magic and SHA-256. Server writes a private Netlify Blobs store, separate from existing order/receipt stores, with strong reads and conditional no-overwrite. Replacement requires explicit admin action; identical verified upload without replacement is a no-op. It verifies stored bytes before showing success, and checkout cannot create a purchase if readback fails. No public paid ZIP, no paid file committed or deployed.
 

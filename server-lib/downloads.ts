@@ -43,6 +43,12 @@ export async function isUltimateAvailable(store?: PremiumAssetStore, deep = fals
   return Boolean(secureHttps(getEnv('DOWNLOAD_LINK_200'))) && await isPremiumAssetReady(store, deep);
 }
 
+// Controls NEW sessions only. Paid links, status, webhook completion and email delivery
+// deliberately continue to use isUltimateAvailable, even when sales are paused.
+export async function isUltimateCheckoutEnabled(store?: PremiumAssetStore, deep = false): Promise<boolean> {
+  return getEnv('ULTIMATE_CHECKOUT_ENABLED') === 'true' && await isUltimateAvailable(store, deep);
+}
+
 // Backward-compatible legacy field used by existing paid orders and manual admin tools.
 export function getDownloadLink(pack: Pack): string | null {
   return pack === 'ultimate' ? secureHttps(getEnv('DOWNLOAD_LINK_200')) : getDownloadResources(pack)?.[0]?.url ?? null;

@@ -3,7 +3,7 @@ import type { Order, OrderStore } from './types.ts';
 import { getEnv } from './env.ts';
 import { calculatePrice, getProduct } from '../shared/pricing.ts';
 import { validateCheckoutInput, generateOrderId } from './validation.ts';
-import { getDownloadResources, getDownloadLink, isUltimateAvailable } from './downloads.ts';
+import { getDownloadResources, getDownloadLink, isUltimateAvailable, isUltimateCheckoutEnabled } from './downloads.ts';
 import { sendTelegramAlert, sendOrderApprovedEmail, escapeTelegramHtml } from './notifications.ts';
 import { sendMetaCapiPurchase } from './meta-capi.ts';
 import type { PremiumAssetStore } from './premium.ts';
@@ -35,9 +35,15 @@ export async function processStripeCheckout(
   }
 
   const { pack, name, email, phone } = validation.value;
+  const pricing = calculatePrice(pack);
+  const amount = pricing.amountCents;
+  if (body?.expectedAmountCents !== undefined &&
+      (!Number.isSafeInteger(body.expectedAmountCents) || body.expectedAmountCents !== amount)) {
+    return { status: 409, body: { error: 'The offer price has changed. Close and reopen checkout to confirm the current price.' } };
+  }
 
   // 1. Refuse if download link is missing
-  const downloadLink = pack === 'ultimate' ? await isUltimateAvailable(premiumStore, true) : getDownloadLink(pack);
+  const downloadLink = pack === 'ultimate' ? await isUltimateCheckoutEnabled(premiumStore, true) : getDownloadLink(pack);
   if (!downloadLink) {
     console.error(`[Checkout Refused] Download link missing for pack ${pack}`);
     return {
@@ -56,8 +62,6 @@ export async function processStripeCheckout(
     };
   }
 
-  const pricing = calculatePrice(pack);
-  const amount = pricing.amountCents;
   const orderId = generateOrderId();
   const now = new Date().toISOString();
 

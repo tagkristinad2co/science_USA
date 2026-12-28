@@ -1,5 +1,5 @@
 import React from 'react';
-import { calculatePrice, getProduct, type Pack } from '../../shared/pricing';
+import { calculatePrice, getProduct, YEAR_END_END_TEXT, type Pack } from '../../shared/pricing';
 interface PricingProps {
   onCheckout: (pack: Pack) => void;
   ultimateAvailable: boolean;
@@ -21,14 +21,16 @@ export const Pricing: React.FC<PricingProps> = ({ onCheckout, ultimateAvailable 
         {cardData.map(({pack,tag,summary,points}) => {
           const premium = pack === 'ultimate';
           const enabled = !premium || ultimateAvailable;
-          const price = calculatePrice(pack).formatted;
+          const quote = calculatePrice(pack);
+          const price = quote.formatted;
           return <article className={'ultimate-price-card'+(premium?' premium-card':'')} key={pack}>
             <div>
-              <span className="price-card-tag">{tag}</span>
+              <span className="price-card-tag">{quote.isYearEndOffer ? 'Year-end launch offer' : tag}</span>
               <h3>{getProduct(pack).title}</h3>
               <p className="price-card-summary">{summary}</p>
               <div className="price-card-amount">{price}<small> USD</small></div>
               <p className="fine">One-time payment</p>
+              {quote.isYearEndOffer && <p className="year-end-card-note">30% below January 1 price of $59.99 · Ends {YEAR_END_END_TEXT}.</p>}
               <ul>{points.map(point=><li key={point}><span aria-hidden="true">✓</span>{point}</li>)}</ul>
             </div>
             <div>
