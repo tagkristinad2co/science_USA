@@ -190,23 +190,18 @@ export function trackInitiateCheckout(pack: Pack, value: number): void {
 }
 
 /**
- * AddPaymentInfo: when the customer clicks PAY NOW (Stripe)
+ * StripeCheckoutCreated: a server confirmed a new Stripe Checkout Session.
+ * This is NOT payment information entered or a purchase. Stripe-hosted card entry is not observable here.
  */
-export function trackAddPaymentInfo(
-  pack: Pack,
-  value: number,
-  paymentMethod: 'stripe' | 'manual_qr'
-): void {
-  if (typeof window === 'undefined') return;
-  const pixelId = config.meta?.pixelId?.trim();
-  if (!pixelId) return;
-
-  safeFbq('track', 'AddPaymentInfo', {
+export function trackStripeCheckoutCreated(pack: Pack, value: number): void {
+  if (typeof window === 'undefined' || !config.meta?.pixelId?.trim()) return;
+  safeFbq('trackCustom', 'StripeCheckoutCreated', {
     content_ids: [getProduct(pack).contentId],
+    content_type: 'product',
     value,
     currency: 'USD',
     num_items: 1,
-    payment_method: paymentMethod,
+    payment_method: 'stripe',
   });
 }
 
