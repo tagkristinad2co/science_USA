@@ -8,7 +8,8 @@ export interface ValidatedCheckoutInput {
 }
 
 export function validateCheckoutInput(
-  data: any
+  data: any,
+  options: { allowMissingName?: boolean } = {}
 ): { ok: true; value: ValidatedCheckoutInput } | { ok: false; error: string } {
   if (!data || typeof data !== 'object') {
     return { ok: false, error: 'Invalid request body.' };
@@ -21,7 +22,7 @@ export function validateCheckoutInput(
   const cleanPhone =
     typeof data.phone === 'string' ? data.phone.trim().replace(/[\s\-()]/g, '') : '';
 
-  if (!cleanName || cleanName.length < 2) {
+  if ((!cleanName && !options.allowMissingName) || (cleanName && cleanName.length < 2)) {
     return { ok: false, error: 'Please enter your full name.' };
   }
   if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
