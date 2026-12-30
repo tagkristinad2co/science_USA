@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { isValidEmail } from '../config';
-import { trackInitiateCheckout, trackAddPaymentInfo, getMetaCookies } from '../utils/metaPixel';
+import { trackInitiateCheckout, trackStripeCheckoutCreated, getMetaCookies } from '../utils/metaPixel';
 import { calculatePrice, getProduct, type Pack } from '../../shared/pricing';
 
 interface CheckoutModalProps {
@@ -16,11 +16,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   pack,
   displayPrice,
 }) => {
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const nameInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const submitInFlight = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -30,7 +30,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setError(null);
       const val = Number(displayPrice.replace('$',''));
       trackInitiateCheckout(pack, val);
-      const timer = setTimeout(() => nameInputRef.current?.focus(), 50);
+      const timer = setTimeout(() => emailInputRef.current?.focus(), 50);
       return () => clearTimeout(timer);
     }
   }, [isOpen, pack, displayPrice]);
@@ -60,13 +60,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     e.preventDefault();
     setError(null);
 
-    const cleanName = name.trim();
     const cleanEmail = email.trim();
 
-    if (!cleanName || cleanName.length < 2) {
-      setError('Please enter your full name.');
-      return;
-    }
     if (!isValidEmail(cleanEmail)) {
       setError('Please enter a valid email address.');
       return;
@@ -78,10 +73,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setError('The offer price has changed. Close and reopen checkout to confirm the current price.');
       return;
     }
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
     setLoading(true);
-
-    const packPriceNum = expectedAmountCents / 100;
-    trackAddPaymentInfo(pack, packPriceNum, 'stripe');
 
     const { fbp, fbc } = getMetaCookies();
 
@@ -92,7 +86,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         body: JSON.stringify({
           pack,
           expectedAmountCents,
-          name: cleanName,
           email: cleanEmail,
           fbp,
           fbc,
@@ -105,11 +98,17 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         throw new Error(data.error || "We couldn't start the payment. Please try again.");
       }
 
-      // Redirect to Stripe Checkout page
-      window.location.href = data.url;
+      // Only count a real, successful server-created checkout; never count a click as card entry.
+      const checkoutUrl = new URL(data.url);
+      if (checkoutUrl.protocol !== 'https:' || checkoutUrl.hostname !== 'checkout.stripe.com' || checkoutUrl.username || checkoutUrl.password) {
+        throw new Error("We couldn't start the payment. Please try again.");
+      }
+      trackStripeCheckoutCreated(pack, expectedAmountCents / 100);
+      window.location.href = checkoutUrl.href;
     } catch (err: any) {
       console.error('[Checkout submit error]', err);
       setError(err.message || "We couldn't start the payment. Please try again.");
+      submitInFlight.current = false;
       setLoading(false);
     }
   };
@@ -211,39 +210,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
             <label
-              htmlFor="checkout-name"
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                fontWeight: 700,
-                color: 'var(--navy)',
-                marginBottom: '6px',
-              }}
-            >
-              Full name <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <input
-              id="checkout-name"
-              ref={nameInputRef}
-              type="text"
-              required
-              autoComplete="name"
-              placeholder="e.g. Aisyah binti Ahmad"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              disabled={loading}
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '10px',
-                border: '1px solid #cdd7e8',
-                fontSize: '15px',
-              }}
-            />
-          </div>
-
-          <div>
-            <label
               htmlFor="checkout-email"
               style={{
                 display: 'block',
@@ -257,10 +223,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </label>
             <input
               id="checkout-email"
+              ref={emailInputRef}
               type="email"
               required
               autoComplete="email"
-              placeholder="e.g. aisyah@example.com"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
@@ -273,7 +240,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               }}
             />
             <div style={{ fontSize: '11px', color: '#65728d', marginTop: '4px' }}>
-              Your confirmation and download link(s) are sent here.
+              Used to prefill Stripe and send your receipt and download link(s). No account needed.
             </div>
           </div>
 
@@ -283,7 +250,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             disabled={loading}
             style={{ width: '100%', minHeight: '54px', marginTop: '6px' }}
           >
-            {loading ? 'REDIRECTING TO SECURE CHECKOUT…' : 'CONTINUE TO STRIPE →'}
+            {loading ? 'REDIRECTING TO SECURE CHECKOUT…' : 'CONTINUE TO SECURE PAYMENT →'}
           </button>
 
           <div
@@ -333,8 +300,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               marginTop: '8px',
             }}
           >
-            🔒 Secure card checkout by Stripe · USD
+            🔒 Secure card checkout by Stripe · USD · One-time payment
           </div>
+          <p style={{textAlign:'center',fontSize:'12px',color:'#65728d',margin:0,lineHeight:1.5}}>
+            You’re purchasing from Science Made Visual. BloxMath may appear as the payment account name on receipts.
+          </p>
         </form>
       </div>
     </div>
