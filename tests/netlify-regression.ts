@@ -170,13 +170,15 @@ async function run(){
       assert.equal((await call(methods,'/api/payment-methods')).data.ultimateAvailable,true);
     }
     const cents=calculatePrice(pack).amountCents; const productId='smv-'+pack;
-    const created=await call(checkout,'/api/checkout',{...requestBody,pack,expectedAmountCents:cents});
+    const {name: oldName, ...emailOnly}=requestBody;
+    const created=await call(checkout,'/api/checkout',{...(pack==='ultimate' ? emailOnly : requestBody),pack,expectedAmountCents:cents});
     assert.equal(created.status,200); noLinks(created.data);
     const args=creates.at(-1);
     assert.equal(args.currency,'usd');assert.equal(args.line_items[0].price_data.unit_amount,cents);
     assert.equal(args.metadata.pack,pack);assert.equal(args.metadata.content_id,productId);
     assert.equal(args.payment_intent_data.metadata.pack,pack);
     assert.equal(args.payment_intent_data.metadata.content_id,productId);
+    assert.equal(args.customer_email,'test@example.invalid');assert.equal(args.branding_settings.display_name,'Science Made Visual');
     assert.deepEqual(args.allowed_payment_method_types,['card']);assert.equal(args.adaptive_pricing.enabled,false);
     const session=[...sessions.values()].at(-1);const id=args.metadata.orderId;
     const potential=getPremiumDownloadUrl(id,base)!;
@@ -189,7 +191,8 @@ async function run(){
     const premature=await call(adminSend,'/api/admin/send-email',{orderId:id,email:'test@example.invalid'},{cookie:adminCookie});
     assert.equal(premature.status,400);
     assert.equal((await call(adminAction,'/api/admin/action',{orderId:id,action:'approve',paymentRefNo:'MOCK123456'},{cookie:adminCookie})).status,400);
-    const good={...session,payment_status:'paid',status:'complete'};
+    const good={...session,payment_status:'paid',status:'complete',customer_details:{name:'Stripe Buyer',email:'test@example.invalid'}};
+    if(pack==='ultimate') assert.equal((await store.get(id))?.name,'');
     // Paid flag alone must not release files if amount/currency/metadata disagree.
     for (const bad of [{...good,amount_total:cents-1},{...good,currency:'myr'},{...good,metadata:{...good.metadata,pack:pack==='100'?'200':'100'}}]) {
       sessions.set(session.id,bad);
@@ -215,6 +218,8 @@ async function run(){
     const paid=await status(id,session.id);
     assert.equal(paid.data.status,'paid');assert.equal(paid.data.pack,pack);assert.equal(paid.data.amount,cents);
     assert.equal(paid.data.currency,'usd');assert.equal(paid.data.emailSent,true);
+    assert.equal((await store.get(id))?.name,pack==='ultimate'?'Stripe Buyer':'Offline Tester');
+    if(pack==='ultimate') assert(mails.at(-1).text.includes('Hi Stripe'));
     const expected=pack==='ultimate'?[previousLinks[1],potential]:[pack==='100'?previousLinks[0]:previousLinks[1]];
     assert.deepEqual(paid.data.downloadLinks.map((d:any)=>d.url),expected);
     assert.equal(paid.data.downloadLink,expected[0]);
