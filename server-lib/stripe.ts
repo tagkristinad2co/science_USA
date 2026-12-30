@@ -29,7 +29,7 @@ export async function processStripeCheckout(
   metaInfo?: { clientIp?: string; userAgent?: string; fbp?: string; fbc?: string },
   premiumStore?: PremiumAssetStore
 ): Promise<{ status: number; body: any }> {
-  const validation = validateCheckoutInput(body);
+  const validation = validateCheckoutInput(body, { allowMissingName: true });
   if (!validation.ok) {
     return { status: 400, body: { error: validation.error } };
   }
@@ -93,6 +93,7 @@ export async function processStripeCheckout(
   // 4. Create Stripe Checkout Session
   try {
     const stripe = getStripeClient();
+    const cleanSiteUrl = siteUrl.replace(/\/+$/, '');
     const productName = 'Science Made Visual — ' + getProduct(pack).title;
 
     const session = await stripe.checkout.sessions.create({
@@ -111,6 +112,15 @@ export async function processStripeCheckout(
         },
       ],
       customer_email: email,
+      branding_settings: {
+        display_name: 'Science Made Visual',
+        button_color: '#7855f5',
+        // Reuse the public storefront header identity; do not change the shared Stripe account branding.
+        ...(cleanSiteUrl.startsWith('https://') ? {
+          icon: { type: 'url' as const, url: cleanSiteUrl + '/assets/checkout-brand-icon.png' },
+          logo: { type: 'url' as const, url: cleanSiteUrl + '/assets/checkout-brand-logo.png' },
+        } : {}),
+      },
       metadata: {
         orderId,
         pack,
@@ -126,8 +136,8 @@ export async function processStripeCheckout(
       },
       allowed_payment_method_types: ['card'],
       adaptive_pricing: { enabled: false },
-      success_url: `${siteUrl}/thank-you?order_id=${orderId}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl}/#pricing`,
+      success_url: `${cleanSiteUrl}/thank-you?order_id=${orderId}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${cleanSiteUrl}/#pricing`,
     });
 
     if (!session.url) {
@@ -139,6 +149,7 @@ export async function processStripeCheckout(
       stripeSessionId: session.id,
     });
 
+    console.info('[Stripe Checkout Created]', { pack, amount, currency: 'usd' });
     return {
       status: 200,
       body: { url: session.url },
@@ -224,13 +235,19 @@ export async function applyStripePaid(
       ? session.payment_intent
       : (session.payment_intent as Stripe.PaymentIntent)?.id;
 
+  // For the new email-only checkout, use Stripe's verified checkout details after payment.
+  // Preserve names supplied by legacy buyers and never substitute a fabricated name.
+  const paidName = order.name || (typeof session.customer_details?.name === 'string'
+    ? session.customer_details.name.trim().slice(0, 200) : '');
   await store.update(order.orderId, {
+    name: paidName,
     status: 'paid',
     paidAt: now,
     stripePaymentIntentId: paymentIntentId,
     capiRetryEligible: true,
   });
 
+  order.name = paidName;
   console.log(`[Stripe Paid Confirmed] Order ${order.orderId} marked as PAID.`);
 
   // Send download email only once

@@ -34,13 +34,14 @@ async function run(){
    const btn=button(d,pack==='ultimate'?'GET ULTIMATE BUNDLE':'CHOOSE '+pack+' SHEETS');
    assert(btn&&!btn.disabled);btn.click();await sleep();
    const dialog=d.querySelector('[role=dialog]');assert(dialog?.textContent.includes('$'+price[pack]));
-   setInput(w,d.querySelector('#checkout-name'),'Offline Tester');setInput(w,d.querySelector('#checkout-email'),'test@example.invalid');
-   await sleep();button(d,'CONTINUE TO STRIPE').click();await sleep();
-   assert.equal(bodyCalls.at(-1).pack,pack);assert.equal(bodyCalls.at(-1).expectedAmountCents,Math.round(price[pack]*100));assert(bodyCalls.at(-1).fbc.includes('offline-test'));
+   assert.equal(dialog.querySelectorAll('input').length,1);assert(!dialog.querySelector('#checkout-name'));setInput(w,d.querySelector('#checkout-email'),'test@example.invalid');
+   await sleep();button(d,'CONTINUE TO SECURE PAYMENT').click();await sleep();
+   assert.equal(bodyCalls.at(-1).pack,pack);assert(!('name' in bodyCalls.at(-1)));assert.equal(bodyCalls.at(-1).expectedAmountCents,Math.round(price[pack]*100));assert(bodyCalls.at(-1).fbc.includes('offline-test'));
    d.querySelector('[aria-label="Close modal"]').click();await sleep();
  }
  const events=Array.from(w.fbq.queue,x=>Array.from(x));
  assert(events.some(e=>e[0]==='init'&&e[1]==='1663255244980495'));
+ assert(!events.some(e=>e[1]==='StripeCheckoutCreated'||e[1]==='AddPaymentInfo'));
  const carts=events.filter(e=>e[1]==='AddToCart');assert.equal(carts.length,3);
  for(const pack of ['100','200','ultimate']){
    assert(carts.some(e=>e[2].content_ids[0]==='smv-'+pack&&e[2].value===price[pack]&&e[2].currency==='USD'));
@@ -54,6 +55,31 @@ async function run(){
  assert(!expired.window.document.body.textContent.includes('$41.99'));
  assert(!expired.window.document.querySelector('.year-end-badge'));
  expired.window.close();
+ let delayedResolve,attempt=0;
+ const retry=dom('https://example.invalid/',u=>{
+   if(u==='/api/payment-methods'){
+    attempt++;
+    if(attempt===1)return new Promise(resolve=>{delayedResolve=resolve;});
+    return {ok:true,json:async()=>({ultimateAvailable:true})};
+   }
+   if(u==='/api/checkout')return {ok:true,json:async()=>({url:'https://checkout.stripe.com/mock'})};
+   throw new Error('Unexpected route '+u)
+ });
+ const rw=retry.window,rd=rw.document;await execute(retry);
+ assert(button(rd,'CHECKING SECURE CHECKOUT').disabled);
+ assert(!rd.body.textContent.toLowerCase().includes('currently unavailable'));
+ delayedResolve({ok:false});await sleep();
+ assert(button(rd,'TRY AGAIN'));assert(!rd.body.textContent.toLowerCase().includes('currently unavailable'));
+ button(rd,'TRY AGAIN').click();await sleep();
+ assert(button(rd,'GET THE ULTIMATE BUNDLE'));
+ button(rd,'GET THE ULTIMATE BUNDLE').click();await sleep();
+ setInput(rw,rd.querySelector('#checkout-email'),'test@example.invalid');await sleep();
+ button(rd,'CONTINUE TO SECURE PAYMENT').click();await sleep();
+ const created=Array.from(rw.fbq.queue,x=>Array.from(x)).filter(e=>e[1]==='StripeCheckoutCreated');
+ assert.equal(created.length,1);assert.equal(created[0][0],'trackCustom');assert.equal(created[0][2].value,41.99);
+ assert(!Array.from(rw.fbq.queue,x=>Array.from(x)).some(e=>e[1]==='AddPaymentInfo'||e[1]==='Purchase'));
+ retry.window.close();
+ console.log('PASS delayed availability, error retry, and successful Stripe session event after response only');
  console.log('PASS automatic price and sale messaging removal at January 1 00:00 ET');
  const gated=dom('https://example.invalid/',u=>({ok:true,json:async()=>({ultimateAvailable:false})}));
  await execute(gated);assert(button(gated.window.document,'CURRENTLY UNAVAILABLE').disabled);

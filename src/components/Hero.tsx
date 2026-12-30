@@ -4,9 +4,10 @@ import { config } from '../config';
 interface HeroProps {
   onScrollToPricing: () => void;
   onCheckout: () => void;
-  ultimateAvailable: boolean;
+  availability: 'checking' | 'available' | 'unavailable' | 'error';
+  onRetryAvailability: () => void;
 }
-export const Hero: React.FC<HeroProps> = ({ onScrollToPricing, onCheckout, ultimateAvailable }) => {
+export const Hero: React.FC<HeroProps> = ({ onScrollToPricing, onCheckout, availability, onRetryAvailability }) => {
   const quote = calculatePrice('ultimate');
   const price = quote.formatted;
   return (
@@ -28,12 +29,16 @@ export const Hero: React.FC<HeroProps> = ({ onScrollToPricing, onCheckout, ultim
             {quote.isYearEndOffer && <p className="year-end-detail">30% below the price of $59.99 from January 1. Offer ends {YEAR_END_END_TEXT}.</p>}
             <p className="ultimate-inclusions">Includes 70 parent answer-key pages, master index and printable study planner, plus the 200-sheet collection.</p>
             <div className="ultimate-hero-actions">
-              <button type="button" className="btn-lime" onClick={ultimateAvailable ? onCheckout : onScrollToPricing}>
-                {ultimateAvailable ? 'GET THE ULTIMATE BUNDLE →' : 'EXPLORE THE PACKS →'}
+              <button type="button" className="btn-lime" aria-busy={availability === 'checking'}
+                disabled={availability === 'checking'}
+                onClick={availability === 'available' ? onCheckout : availability === 'error' ? onRetryAvailability : onScrollToPricing}>
+                {availability === 'available' ? 'GET THE ULTIMATE BUNDLE →' : availability === 'checking' ? 'CHECKING SECURE CHECKOUT…' : availability === 'error' ? 'TRY AGAIN →' : 'EXPLORE THE PACKS →'}
               </button>
               <a className="btn btn-outline ultimate-secondary" href="#pricing">Sheet packs from {calculatePrice('100').formatted} →</a>
             </div>
-            {!ultimateAvailable && <p className="availability-note">Ultimate purchase is unavailable at the moment. The 100- and 200-sheet packs remain available.</p>}
+            {availability === 'checking' && <p className="availability-note" role="status">Checking the bundle’s secure checkout…</p>}
+            {availability === 'error' && <p className="availability-note" role="status">We couldn't check the bundle just now. Try again, or choose a sheet pack below.</p>}
+            {availability === 'unavailable' && <p className="availability-note">Ultimate purchase is unavailable at the moment. The 100- and 200-sheet packs remain available.</p>}
             <div className="offer-trust ultimate-trust">
               <span>Printable PDFs</span><span>🔒 Stripe checkout</span><span>{config.onlinePaymentLabel}</span><span>No subscription</span>
             </div>

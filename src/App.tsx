@@ -87,25 +87,36 @@ export const App: React.FC = () => {
   }, [routeState, currentRoute]);
 
   // Server exposes only product availability, never the private purchase links.
-  const [ultimateAvailable, setUltimateAvailable] = useState(false);
-  const [availabilityKnown, setAvailabilityKnown] = useState(false);
+  const [availability, setAvailability] = useState<'checking' | 'available' | 'unavailable' | 'error'>('checking');
+  const [availabilityAttempt, setAvailabilityAttempt] = useState(0);
+  const ultimateAvailable = availability === 'available';
+  const retryAvailability = () => {
+    setAvailability('checking');
+    setAvailabilityAttempt(attempt => attempt + 1);
+  };
   useEffect(() => {
     if (currentRoute !== 'home') return;
     let active = true;
-    fetch('/api/payment-methods', { cache: 'no-store' })
-      .then(res => { if (!res.ok) throw new Error('Availability unavailable'); return res.json(); })
-      .then(data => { if (active) setUltimateAvailable(data.ultimateAvailable === true); })
-      .catch(() => { if (active) setUltimateAvailable(false); })
-      .finally(() => { if (active) setAvailabilityKnown(true); });
-    return () => { active = false; };
-  }, [currentRoute]);
+    const controller = new AbortController();
+    setAvailability('checking');
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    fetch('/api/payment-methods', { cache: 'no-store', signal: controller.signal })
+      .then(res => { if (!res.ok) throw new Error('Availability check failed'); return res.json(); })
+      .then(data => {
+        if (typeof data.ultimateAvailable !== 'boolean') throw new Error('Invalid availability response');
+        if (active) setAvailability(data.ultimateAvailable ? 'available' : 'unavailable');
+      })
+      .catch(() => { if (active) setAvailability('error'); })
+      .finally(() => window.clearTimeout(timeout));
+    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
+  }, [currentRoute, availabilityAttempt]);
   // ViewContent reflects the primary offer actually available on this page.
   useEffect(() => {
-    if (currentRoute === 'home' && availabilityKnown) {
+    if (currentRoute === 'home' && (availability === 'available' || availability === 'unavailable')) {
       const pack = ultimateAvailable ? 'ultimate' : '100';
       trackViewContent(pack, calculatePrice(pack).amountCents / 100);
     }
-  }, [currentRoute, availabilityKnown, ultimateAvailable]);
+  }, [currentRoute, availability, ultimateAvailable]);
 
   // Checkout modal state
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
@@ -349,7 +360,7 @@ export const App: React.FC = () => {
             {/* 2. Hero with Mockup & Offer box */}
             <Hero onScrollToPricing={handleScrollToPricing}
               onCheckout={() => handleCheckout('ultimate')}
-              ultimateAvailable={ultimateAvailable} />
+              availability={availability} onRetryAvailability={retryAvailability} />
             <RevisionLibrary />
             {/* 3. Sound familiar? */}
             <SoundFamiliar />
@@ -368,7 +379,7 @@ export const App: React.FC = () => {
             <WhoItIsFor />
 
             {/* 7. Pricing / offer */}
-            <Pricing onCheckout={handleCheckout} ultimateAvailable={ultimateAvailable} />
+            <Pricing onCheckout={handleCheckout} availability={availability} onRetryAvailability={retryAvailability} />
 
             {/* 8. How it works */}
             <HowItWorks allowsCards={allowsCards} />

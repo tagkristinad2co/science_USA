@@ -356,3 +356,5 @@ p{line-height:1.7}
 .year-end-badge{display:inline-flex;max-width:100%;line-height:1.3;padding:8px 12px;border-radius:8px;background:#d8ff59;color:#101d3d;font-size:12px;font-weight:900;letter-spacing:.03em;margin:2px 0 10px}
 .year-end-detail,.year-end-card-note{font-size:12px;line-height:1.5;color:#43317f;font-weight:700;margin:4px 0 12px}
 .year-end-card-note{padding:9px 10px;background:#eee7ff;border-radius:8px}
+
+.btn-lime:disabled{opacity:.72;cursor:wait;animation:none;transform:none;box-shadow:none}
